@@ -327,7 +327,7 @@ padding:11px 4px;font:inherit;font-weight:800;cursor:pointer}
  <h1>أوتلاو<small>OUTLAW</small></h1>
  <p class="tag">لعبة بطاقات بين لاعبين: كل جولة اختر بطاقة ووزّع نقاطها العشر هجوم ودفاع وخدعة، والخدعة لكسر التعادل فقط.</p>
  <div class="fan" id="fan"></div>
- <input id="creatorName" class="nameinput" maxlength="20" placeholder="اسمك" autocomplete="off">
+ <input id="creatorName" class="nameinput" maxlength="20" placeholder="اكتب اسمك" autocomplete="off">
  <div class="homebtns">
   <button class="btn" id="createBtn" onclick="createMatch(false)">إنشاء مباراة</button>
   <button class="btn ghost" id="eventBtn" onclick="createMatch(true)">فعالية بث</button>
@@ -356,7 +356,7 @@ padding:11px 4px;font:inherit;font-weight:800;cursor:pointer}
  <div class="mode joinpanel">
   <b id="joinTitle">وش اسمك؟</b>
   <span id="joinSub">اسمك يظهر لخصمك أثناء المباراة.</span>
-  <input id="playerName" class="nameinput" maxlength="20" placeholder="اسمك" autocomplete="off">
+  <input id="playerName" class="nameinput" maxlength="20" placeholder="اكتب اسمك" autocomplete="off">
   <button class="btn" id="joinBtn" onclick="submitJoin()">دخول الغرفة</button>
   <p class="connline" id="joinConn"></p>
   <button class="reconnbtn" id="joinReconn" onclick="manualReconnect()">إعادة الاتصال</button>
@@ -847,7 +847,6 @@ function playerFromEntry(entry,state){
 function createMatch(isEvent){
  const name=$('creatorName').value.trim();
  if(!name){setConn('homeConn','اكتب اسمك أول.',true);$('creatorName').focus();return}
- localStorage.setItem('outlaw-name',name);
  const room=roomCodeGen();
  H={room,event:!!isEvent,judgeName:isEvent?name:'',started:false,paused:false,phase:'lobby',round:1,carry:0,tiebreak:false,gen:0,
   scores:{p1:0,p2:0},choices:{p1:null,p2:null},deck:[],log:[],lastReveal:null,pendingReveal:null,roundStartAt:Date.now(),
@@ -1609,8 +1608,7 @@ function openJoin(room,role,isEvent){
  $('joinTitle').textContent='وش اسمك؟';
  $('joinSub').textContent=isEvent?'اسمك يظهر بطابور المتسابقين ولوحة الصدارة عند الحكم.':
   (role?'ادخل اسمك وتبدأ المباراة أول ما تدخل.':'ادخل اسمك وبتنضم للمباراة أو طابور الفعالية حسب الرمز.');
- const saved=localStorage.getItem('outlaw-name'); if(saved)$('playerName').value=saved;
- const cn=$('creatorName'); if(saved&&cn)cn.value=saved;
+ $('playerName').value='';
  setConn('joinConn','');
  show('join');
  setTimeout(()=>$('playerName').focus(),300);
@@ -1619,7 +1617,7 @@ function submitJoin(){
  if(!P)return;
  const name=$('playerName').value.trim();
  if(!name){setConn('joinConn','اكتب اسمك أول.',true);return}
- P.name=name; myName=name; localStorage.setItem('outlaw-name',name); saveSession();
+ P.name=name; myName=name; saveSession();
  $('joinBtn').disabled=true;
  setConn('joinConn','جاري الاتصال بالسيرفرات…');
  const subs=[topicAll(P.room)];
@@ -2071,8 +2069,7 @@ function goHome(){
  if(P&&P.hbInt)clearInterval(P.hbInt);
  clearSession(); H=null;P=null;mode='home';paused=false;busy=false;
  document.title='أوتلاو | لعبة البطاقات';
- const saved=localStorage.getItem('outlaw-name');
- if(saved)$('creatorName').value=saved;
+ $('creatorName').value=''; $('playerName').value='';
  refreshResumeBtn();
  renderFan();show('home');
 }
@@ -2089,8 +2086,8 @@ function leaveToHome(){
 (function init(){
  document.querySelectorAll('.verlbl').forEach(e=>e.textContent='نسخة '+APP_VERSION);
  renderFan();
- const saved=localStorage.getItem('outlaw-name');
- if(saved){$('creatorName').value=saved;$('playerName').value=saved}
+ try{localStorage.removeItem('outlaw-name')}catch(e){}
+ $('creatorName').value=''; $('playerName').value='';
  refreshResumeBtn();
  const q=new URLSearchParams(location.search);
  const room=(q.get('room')||'').toUpperCase(),role=q.get('role');
