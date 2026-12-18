@@ -412,6 +412,7 @@ animation:bubbleFloat 2.8s var(--ease-flow) both}
  <div class="mode joinpanel">
   <b id="joinTitle">وش اسمك؟</b>
   <span id="joinSub">اسمك يظهر لخصمك أثناء المباراة.</span>
+  <input id="joinRoomCode" class="nameinput" maxlength="8" placeholder="رمز الغرفة" autocomplete="off" readonly aria-label="رمز الغرفة" style="text-align:center;font-weight:800;letter-spacing:.18em;text-transform:uppercase">
   <input id="playerName" class="nameinput" maxlength="20" placeholder="اكتب اسمك" autocomplete="off">
   <button class="btn" id="joinBtn" onclick="submitJoin()">دخول الغرفة</button>
   <p class="connline" id="joinConn"></p>
@@ -427,25 +428,24 @@ animation:bubbleFloat 2.8s var(--ease-flow) both}
  <p class="tag" id="lobbyTitle">مباراتك جاهزة</p>
  <div class="mode roombox">
   <span class="wanted" id="lobbyBadge">بانتظار خصمك</span>
-  <button class="bigcode" id="roomCodeLbl" onclick="copyCode(this)" title="اضغط لنسخ الكود"></button>
+  <button class="bigcode" id="roomCodeLbl" onclick="copyCode(this)" title="اضغط لنسخ الرابط والكود"></button>
   <b style="text-align:center">رمز الغرفة</b>
-  <span id="lobbySub">ارسل الكود لخصمك، يدخله من الصفحة الرئيسية وتبدأ المباراة عندكم.</span>
-  <button class="copycode" id="copyCodeBtn" onclick="copyCode(this)">نسخ الكود</button>
+  <span id="lobbySub">انسخ الدعوة وارسلها لخصمك، فيها رابط الصفحة وكود الغرفة جاهزين.</span>
+  <button class="copycode" id="copyCodeBtn" onclick="copyCode(this)">نسخ الرابط والكود</button>
   <p class="connline" id="hostConn"></p>
   <button class="reconnbtn" id="hostReconn" onclick="manualReconnect()">إعادة الاتصال</button>
  </div>
  <div class="hplayers">
-  <div class="hplayer"><b id="hostName1">أنت</b><span class="hstate ready" id="hostState1">جاهز ✓</span></div>
-  <div class="hplayer"><b id="hostName2">الخصم</b><span class="hstate" id="hostState2">ينتظر الدخول…</span></div>
+  <div class="hplayer"><b id="hostName1">أنت</b><span class="hstate ready" id="hostState1">جاهز ✓</span><button class="kick hidden" id="kickBtn1" onclick="kickEventPlayer('p1')">طرد</button></div>
+  <div class="hplayer"><b id="hostName2">الخصم</b><span class="hstate" id="hostState2">ينتظر الدخول…</span><button class="kick hidden" id="kickBtn2" onclick="kickEventPlayer('p2')">طرد</button></div>
  </div>
  <div id="eventBox" class="hidden">
   <div class="mode roombox judgearena">
    <span class="wanted">أنت الحكم</span>
-   <b id="streakLbl">لسا ما فيه سلسلة انتصارات</b>
-   <span id="eventResult">اختر متسابقين من الطابور ثم ابدأ النزال.</span>
+   <span id="eventResult">بانتظار دخول لاعبين اثنين، ثم ابدأ النزال.</span>
    <div class="judgemeta">
     <span>النتيجة <b id="judgeScore">0 — 0</b></span>
-    <span id="judgeRound">بانتظار اختيار المتسابقين</span>
+    <span id="judgeRound">بانتظار دخول اللاعبين</span>
     <span>الوقت <b id="judgeTimer">0 ث</b></span>
    </div>
    <div class="arena">
@@ -467,8 +467,7 @@ animation:bubbleFloat 2.8s var(--ease-flow) both}
     <div class="proposal" id="judgeFinalProposal"></div>
     <button class="btn" id="judgeConfirmFinal" onclick="judgeConfirmFinal()">تأكيد الفائز المقترح</button>
    </div>
-   <div class="hctrl" style="grid-template-columns:1fr 1fr 1fr;margin-top:10px">
-    <button id="firstTwoBtn" onclick="eventFirstTwo()">أول اثنين</button>
+   <div class="hctrl" style="grid-template-columns:1fr 1fr;margin-top:10px">
     <button id="startDuelBtn" onclick="eventStartDuel()">بدء النزال</button>
     <button id="joinOpenBtn" onclick="toggleJoinOpen()">قفل الانضمام</button>
    </div>
@@ -481,31 +480,20 @@ animation:bubbleFloat 2.8s var(--ease-flow) both}
     <button id="declareP1Btn" onclick="judgeDeclareWinner('p1')">إعلان فوز الأول</button>
     <button id="declareP2Btn" onclick="judgeDeclareWinner('p2')">إعلان فوز الثاني</button>
    </div>
-   <div class="hctrl hidden" id="eventAfterBtns" style="grid-template-columns:1fr 1fr 1fr;margin-top:8px">
-    <button onclick="eventNext('queue')">التالي والخاسر آخر الطابور</button>
-    <button onclick="eventNext('out')">التالي والخاسر يطلع</button>
-    <button onclick="eventRematchSame()">إعادة نفس المتسابقين</button>
+   <div class="hctrl hidden" id="eventAfterBtns" style="grid-template-columns:1fr;margin-top:8px">
+    <button onclick="eventNewMatch()">إنشاء مباراة جديدة بكود جديد</button>
    </div>
    <div class="hlog judgelog"><b>سجل الجولات وقرارات الحكم</b><div id="judgeLog"><div>لسا ما بدأ نزال.</div></div></div>
-  </div>
-  <div class="mode roombox">
-   <b>طابور المتسابقين (<span id="queueCount">0</span>)</b>
-   <span>اضغط اختيار عند متسابقين، أو «أول اثنين»، ثم بدء النزال.</span>
-   <div id="queueList"><span>لسا ما انضم أحد. ارسل الكود للشات.</span></div>
-  </div>
-  <div class="mode roombox">
-   <b>لوحة الصدارة</b>
-   <div id="leaderboard"><span>لسا ما فيه انتصارات.</span></div>
   </div>
  </div>
  <button class="hostbtn" onclick="leaveToHome()">إغلاق الغرفة والرجوع</button>
 </section>
 
-<!-- انتظار طابور الفعالية / التفرج -->
+<!-- انتظار لاعب الفعالية قبل بدء النزال -->
 <section id="eventWait" class="hidden">
  <div class="logo"><div class="logo3d"><div class="logo-depth"></div><img id="logoImgE" alt="شعار أوتلاو"><div class="logo-shine"></div></div></div>
  <h1>أوتلاو<small>OUTLAW</small></h1>
- <p class="tag" id="specTitle">أنت في الطابور</p>
+ <p class="tag" id="specTitle">أنت داخل الفعالية</p>
  <div class="mode roombox">
   <b id="specPos"></b>
   <span id="specStatus"></span>
@@ -519,10 +507,6 @@ animation:bubbleFloat 2.8s var(--ease-flow) both}
  </div>
  <div class="msg" id="specMsg">بانتظار بدء المباراة…</div>
  <div class="nextbar hidden" id="specNextBar"><div class="nrow"><span class="ntxt">النتيجة ظاهرة للقراءة قبل الجولة التالية…</span></div><div class="ntrack"><div class="nfill" id="specNextFill"></div></div></div>
- <div class="mode roombox">
-  <b>لوحة الصدارة</b>
-  <div id="specLeaderboard"><span>لسا ما فيه انتصارات.</span></div>
- </div>
  <button class="hostbtn" onclick="leaveToHome()">مغادرة الفعالية</button>
 </section>
 
@@ -637,14 +621,20 @@ function applyRound(scores,carry,w){
  if(w===-1)return{scores:[scores[0],scores[1]+pts],carry:0,pts};
  return{scores:scores.slice(),carry:pts,pts:0};
 }
-/* طابور الفعالية: إضافة صارمة بلا تكرار اسم/جهاز وبحد أقصى */
-function queueAdd(queue,entry,limit){
- const byToken=queue.findIndex(e=>e.token===entry.token);
- if(byToken>=0){const q=queue.slice();q[byToken]={...q[byToken],clientId:entry.clientId,lastSeen:entry.lastSeen};return{ok:true,queue:q,pos:byToken+1,existing:true}}
- if(queue.some(e=>e.name.trim().toLowerCase()===entry.name.trim().toLowerCase()))
-  return{ok:false,reason:'name',queue};
- if(queue.length>=(limit||30))return{ok:false,reason:'full',queue};
- const q=queue.concat([entry]);return{ok:true,queue:q,pos:q.length};
+/* فعالية البث: مقعدان فقط، أول اثنين يدخلون هم اللاعبان والثالث يُرفض */
+function seatAdd(seats,entry){
+ const existing=seats.findIndex(e=>e&&(e.token===entry.token||e.clientId===entry.clientId));
+ if(existing>=0){
+  const next=seats.slice();
+  next[existing]={...next[existing],clientId:entry.clientId,lastSeen:entry.lastSeen};
+  return{ok:true,seats:next,role:existing===0?'p1':'p2',existing:true};
+ }
+ if(seats.some(e=>e&&e.name.trim().toLowerCase()===entry.name.trim().toLowerCase()))
+  return{ok:false,reason:'name',seats};
+ const empty=seats.findIndex(e=>!e);
+ if(empty<0)return{ok:false,reason:'full',seats};
+ const next=seats.slice();next[empty]=entry;
+ return{ok:true,seats:next,role:empty===0?'p1':'p2'};
 }
 function roomCodeGen(){const ch='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=ch[Math.random()*ch.length|0];return s}
 //LOGIC-END
@@ -694,7 +684,7 @@ const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mq
 const WAIT_PHRASES=['الخصم يفكر… لا تستعجله، المواجهة تحتاج صبر','بطاقته تتنفس… وش مخبي وراها؟','الغبار يهدأ قبل الكشف…','يمكن يوزّع هجومي، ويمكن يخدعك. اصبر.','أنت قفلت اختيارك، الحين دوره يتعرق'];
 
 /* حالة عامة */
-let mode='home'; /* home | judge | player | spectator | solo */
+let mode='home'; /* home | judge | player | seated | solo */
 let myHand=[], curDist=[1,1,1], sel=-1;
 let round=1, myScore=0, oppScore=0, carry=0, busy=false, paused=false;
 let myName='أنت', oppName='الخصم', tiebreak=false;
@@ -736,7 +726,7 @@ let mqttLinks=[], mqttOnMsg=null, mqttSubs=[], mqttOnStatus=null,
     mqttWanted=false, mqttGen=0, mqttAttempts=0,
     mqttWasConnected=false, mqttReturning=false, mqttHiddenAt=0, mqttOutbox={}, mqttChatQueue=[],
     mqttSeen=new Set(), mqttSeenQ=[], mqttRelinkTimer=null;
-const MQTT_KEEP_TYPES=['hostalive','lobby','states','eventstate','hello','joinreq','queueping','ping','state','choice','ack','sync'];
+const MQTT_KEEP_TYPES=['hostalive','lobby','states','eventstate','hello','joinreq','ping','state','choice','ack','sync'];
 function mqttUp(){return mqttLinks.some(l=>l.up)}
 function mqttStatus(st,text){
  if(mqttOnStatus)mqttOnStatus(st,text);
@@ -879,9 +869,8 @@ function reannounce(){
   if(H.event)eventBroadcast();
   ['p1','p2'].forEach(role=>{if(H.players[role].token&&!( !H.event&&role==='p1'))
     mqttPub(topicDown(H.room,role),hostSnapshotFor(role))});
-  hostRender(); }else if(mode==='spectator'){
-  mqttPub(topicUp(P.room,'queue'),{t:'queueping',clientId:P.clientId,token:P.token});
-  /* لو انحذف من الطابور أثناء غيابه، إعادة الانضمام ترجّعه لمكانه بالتوكن */
+  hostRender(); }else if(mode==='seated'){
+  /* إعادة الانضمام بالتوكن ترجّع اللاعب لمقعده نفسه */
   mqttPub(topicUp(P.room,'join'),{t:'joinreq',clientId:P.clientId,token:P.token,name:P.name,event:true});
  }else if(P.role){
   playerHello();
@@ -924,12 +913,11 @@ function ensureEventState(){
  if(!H)return;
  if(!H.ev)H.ev={};
  const ev=H.ev;
- ev.open=ev.open!==false; ev.queue=Array.isArray(ev.queue)?ev.queue:[];
- ev.wins=ev.wins||{}; ev.streakName=ev.streakName||''; ev.streak=ev.streak||0;
- ev.selected=Array.isArray(ev.selected)?ev.selected:[];
- ev.champion=ev.champion||null; ev.current=ev.current||null;
- ev.afterMatch=!!ev.afterMatch; ev.pendingLoser=ev.pendingLoser||null;
- ev.pendingTie=Array.isArray(ev.pendingTie)?ev.pendingTie:[];
+ ev.open=ev.open!==false;
+ ev.seats=Array.isArray(ev.seats)?[ev.seats[0]||null,ev.seats[1]||null]:[null,null];
+ ev.current=ev.current||null; ev.afterMatch=!!ev.afterMatch;
+ ev.winnerRole=ev.winnerRole||null; ev.loserRole=ev.loserRole||null;
+ ev.banned=Array.isArray(ev.banned)?ev.banned:[];
  ev.proposedWinner=ev.proposedWinner||null;
  if(!Array.isArray(H.log))H.log=[];
 }
@@ -941,17 +929,17 @@ function playerFromEntry(entry,state){
  return{name:entry.name,token:entry.token,clientId:entry.clientId,connected:false,
   lastSeen:entry.lastSeen||Date.now(),state:state||'يتصل بالنزال…',hand:[],used:[]};
 }
-function createMatch(isEvent){
- const name=$('creatorName').value.trim();
+function createMatch(isEvent,presetName){
+ const name=(presetName||$('creatorName').value).trim();
  if(!name){setConn('homeConn','اكتب اسمك أول.',true);$('creatorName').focus();return}
  const room=roomCodeGen();
  H={room,event:!!isEvent,judgeName:isEvent?name:'',started:false,paused:false,phase:'lobby',round:1,carry:0,tiebreak:false,gen:0,
   scores:{p1:0,p2:0},choices:{p1:null,p2:null},deck:[],log:[],lastReveal:null,pendingReveal:null,roundStartAt:Date.now(),seq:0,ack:{p1:0,p2:0},lastNext:null,lastDecision:null,endedInfo:null,
   rematch:{p1:false,p2:false},eventResultRecorded:false,
-  ev:{open:true,queue:[],wins:{},streakName:'',streak:0,selected:[],champion:null,current:null,
-      afterMatch:false,pendingLoser:null,pendingTie:[],proposedWinner:null},
+  ev:{open:true,seats:[null,null],
+      current:null,afterMatch:false,winnerRole:null,loserRole:null,banned:[],proposedWinner:null},
   players:isEvent
-   ?{p1:emptyPlayer('بانتظار اختيار متسابق'),p2:emptyPlayer('بانتظار اختيار متسابق')}
+   ?{p1:emptyPlayer('بانتظار دخول اللاعب الأول'),p2:emptyPlayer('بانتظار دخول اللاعب الثاني')}
    :{p1:{name,token:myToken(),clientId:'',connected:true,lastSeen:Date.now(),state:'جاهز ✓',hand:[],used:[]},
      p2:emptyPlayer()}};
  P={room,role:isEvent?null:'p1',name,token:isEvent?'':H.players.p1.token,
@@ -961,11 +949,14 @@ function createMatch(isEvent){
  document.title=isEvent?'أوتلاو | فعالية بث — الحكم':'أوتلاو | مباراة';
  $('roomCodeLbl').textContent=room;
  $('lobbyTitle').textContent=isEvent?'أنت الحكم يا '+name:'مباراتك جاهزة يا '+name;
- $('lobbyBadge').textContent=isEvent?'ارسل الكود للشات':'بانتظار خصمك';
+ $('lobbyBadge').textContent=isEvent?'ارسل الدعوة للشات':'بانتظار خصمك';
  $('lobbySub').textContent=isEvent
-  ?'ارسل الكود للشات، يدخلونه من الصفحة الرئيسية وينضمون لطابور المتسابقين، وانت تختار اثنين يتنازلون وتحكم بينهم.'
-  :'ارسل الكود لخصمك، يدخله من الصفحة الرئيسية وتبدأ المباراة عندكم.';
+  ?'انسخ الدعوة وارسلها للشات، فيها الرابط والكود. أول اثنين يدخلون يتبارون وانت الحكم، والثالث يشوف «المباراة ممتلئة».'
+  :'انسخ الدعوة وارسلها لخصمك، فيها رابط الصفحة وكود الغرفة جاهزين.';
+ $('copyCodeBtn').textContent='نسخ الرابط والكود';
+ $('roomCodeLbl').title='اضغط لنسخ الرابط والكود';
  $('eventBox').classList.toggle('hidden',!isEvent);
+ $('kickBtn1').classList.add('hidden');$('kickBtn2').classList.add('hidden');
  show('host'); hostRender(); judgeTimerStart();
  setConn('hostConn','جاري الاتصال بالسيرفرات…');
  mqttConnect(['outlaw/'+room+'/up/#'],hostOnMsg,(st,text)=>{
@@ -973,21 +964,31 @@ function createMatch(isEvent){
   if(st==='connected'){hostBroadcastLobby();hostBroadcastStates();hostHeartbeatStart();if(H.event)eventBroadcast()}
  });
 }
+function inviteText(code,isEvent){
+ const base=/^https?:$/.test(location.protocol)
+  ?location.origin+location.pathname
+  :'https://olrd.github.io/OutLaw-RD/';
+ const url=base+'?room='+encodeURIComponent(code);
+ return isEvent
+  ?'فعالية بث أوتلاو — أنا الحكم\n'+url+'\nكود الغرفة: '+code+'\nأول اثنين يدخلون يتبارون، ادخل اسمك وحط الكود'
+  :'تعال نلعب أوتلاو\n'+url+'\nكود الغرفة: '+code+'\nادخل اسمك وحط الكود';
+}
 function copyCode(btn){
  const code=(H&&H.room)||$('roomCodeLbl').textContent.trim();
  if(!code)return;
+ const text=inviteText(code,!!(H&&H.event));
  if(navigator.vibrate)navigator.vibrate(25);
  const done=()=>{
   const b=$('copyCodeBtn');
-  if(b){b.textContent='اننسخ ✓';setTimeout(()=>b.textContent='نسخ الكود',1600)}
+  if(b){b.textContent='اننسخ الرابط والكود ✓';setTimeout(()=>b.textContent='نسخ الرابط والكود',1600)}
  };
  const fallback=()=>{
-  const ta=document.createElement('textarea');ta.value=code;ta.style.position='fixed';ta.style.opacity='0';
+  const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
   document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,99999);
   try{document.execCommand('copy')}catch(e){}
   ta.remove();done();
  };
- if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(code).then(done).catch(fallback);
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done).catch(fallback);
  else fallback();
 }
 let hostHbInt=null,judgeTimerInt=null;
@@ -1025,12 +1026,17 @@ function hostHeartbeatStart(){
     if(p.state!=='بالخلفية مؤقتًا…'){p.state='بالخلفية مؤقتًا…';changed=true;}
    }
   });
-  if(H.event){
-   const before=H.ev.queue.length;
-   H.ev.queue=H.ev.queue.filter(e=>now-e.lastSeen<=90000); /* سماح 90 ثانية للطابور */
-   const selBefore=H.ev.selected.length;
-   H.ev.selected=H.ev.selected.filter(id=>H.ev.queue.some(e=>e.clientId===id));
-   if(H.ev.queue.length!==before||H.ev.selected.length!==selBefore){changed=true;eventBroadcast()}
+  if(H.event&&!H.started&&!H.ev.afterMatch&&!H.ev.current){
+   /* لاعب جلس ثم اختفى 90 ثانية قبل البدء: يتحرر مقعده لغيره */
+   ['p1','p2'].forEach((role,i)=>{
+    const e=H.ev.seats[i];
+    if(e&&now-e.lastSeen>90000){
+     H.ev.seats[i]=null;
+     H.players[role]=emptyPlayer(i===0?'بانتظار دخول اللاعب الأول':'بانتظار دخول اللاعب الثاني');
+     changed=true;
+    }
+   });
+   if(changed)eventBroadcast();
   }
   hostRender();
   if(changed){hostBroadcastLobby();hostBroadcastStates()}
@@ -1052,15 +1058,9 @@ function hostBroadcastStates(){
  if(P&&P.isCreator&&!H.event){P.oppState=H.players.p2.state;updateWaitSteps(P.oppState)}
  if(H.event)eventBroadcast();
 }
-function leaderboardHTML(wins){
- const rows=Object.entries(wins||{}).sort((a,b)=>b[1]-a[1]).slice(0,8);
- return rows.length?rows.map(([n,w])=>`<div class="lbrow"><b>${esc(n)}</b><span>${w} فوز</span></div>`).join(''):'<span>لسا ما فيه انتصارات.</span>';
-}
-function eventSelectionReady(){
- if(!H||!H.event||H.started||H.ev.afterMatch)return false;
- const fresh=id=>{const e=H.ev.queue.find(x=>x.clientId===id);return e&&Date.now()-e.lastSeen<=90000};
- if(H.ev.champion)return H.ev.selected.length===1&&fresh(H.ev.selected[0]);
- return H.ev.selected.length===2&&H.ev.selected.every(fresh);
+function eventSeatsReady(){
+ if(!H||!H.event||H.started||H.ev.afterMatch||H.ev.current)return false;
+ return H.ev.seats.every(e=>e&&Date.now()-e.lastSeen<=90000);
 }
 function hostRender(){
  if(!H)return;
@@ -1076,24 +1076,14 @@ function hostRender(){
  $('hostState2').classList.toggle('ready',p2.state.includes('جاهز')||p2.state.includes('متصل'));
  if(!H.event)return;
  const ev=H.ev,active=H.started&&H.phase!=='ended';
- $('queueCount').textContent=ev.queue.length;
- $('queueList').innerHTML=ev.queue.length?ev.queue.map((e,i)=>{
-  const selected=ev.selected.includes(e.clientId);
-  return `<div class="qrow${selected?' selected':''}"><span class="pos">${i+1}</span><b>${esc(e.name)}${selected?' ✓ مختار':''}</b>
-   <button onclick="eventToggleSelect('${e.clientId}')" ${active||ev.afterMatch?'disabled':''}>${selected?'إلغاء':'اختيار'}</button>
-   <button class="kick" onclick="kickQueue('${e.clientId}')">طرد</button></div>`}).join('')
-  :'<span>لسا ما انضم أحد. ارسل الكود للشات.</span>';
- $('leaderboard').innerHTML=leaderboardHTML(ev.wins);
- $('streakLbl').textContent=ev.streak>0
-  ?('الفائز على الكرسي: '+ev.streakName+' · سلسلة × '+ev.streak)
-  :'لسا ما فيه فائز على الكرسي';
+ $('kickBtn1').classList.toggle('hidden',!ev.seats[0]);
+ $('kickBtn2').classList.toggle('hidden',!ev.seats[1]);
  $('joinOpenBtn').textContent=ev.open?'قفل الانضمام':'فتح الانضمام';
- $('firstTwoBtn').textContent=ev.champion?'أول متحدي':'أول اثنين';
- $('firstTwoBtn').disabled=active||ev.afterMatch||!ev.queue.length;
- $('startDuelBtn').disabled=!eventSelectionReady();
+ $('joinOpenBtn').disabled=active||ev.afterMatch;
+ $('startDuelBtn').disabled=!eventSeatsReady();
  $('pauseBtn').textContent=H.paused?'استئناف':'إيقاف مؤقت';
  $('pauseBtn').disabled=!active;
- $('restartDuelBtn').disabled=!ev.current||H.phase==='lobby';
+ $('restartDuelBtn').disabled=!ev.current||H.phase==='lobby'||H.phase==='ended'||ev.afterMatch;
  $('cancelDuelBtn').disabled=!ev.current||H.phase==='ended';
  $('declareP1Btn').disabled=!active||!p1.token;
  $('declareP2Btn').disabled=!active||!p2.token;
@@ -1104,9 +1094,8 @@ function hostRender(){
  $('judgeRound').textContent=H.phase==='judging'?'بانتظار قرارك يا حكم'
   :H.phase==='finalDecision'?'تأكيد الفائز بيدك يا حكم'
   :active?(H.tiebreak?'دور فاصل':('الجولة '+Math.min(H.round,10)+' من 10'))+(H.carry?' · بنقطتين':'')+(H.paused?' · موقوف مؤقتًا':'')
-  :ev.afterMatch?'انتهى النزال — اختر الخطوة الجاية'
-  :ev.champion?'الفائز على الكرسي، اختر متحديًا'
-  :'بانتظار اختيار المتسابقين';
+  :ev.afterMatch?'انتهى النزال وانتهى كود هذه المباراة'
+  :'بانتظار دخول اللاعبين الاثنين';
  $('judgeWho1').textContent=p1.name||'المتسابق الأول';
  $('judgeWho2').textContent=p2.name||'المتسابق الثاني';
  const reveal=(H.phase==='judging'||H.phase==='finalDecision'||H.phase==='reveal'||H.phase==='ended')?H.lastReveal:null;
@@ -1130,7 +1119,7 @@ function hostRender(){
  if(H.phase==='finalDecision'&&ev.proposedWinner){
   const w=H.players[ev.proposedWinner];
   $('judgeFinalProposal').innerHTML='<b>الفائز المقترح:</b> '+esc(w.name)+
-   '<br>الستريك ولوحة الصدارة ما تسجلوا بعد. أكّد الفائز أو أعلن فوز الثاني من أزرار الإعلان.';
+   '<br>أكّد الفائز أو أعلن فوز الثاني من أزرار الإعلان.';
   $('judgeConfirmFinal').textContent='تأكيد فوز '+w.name;
  }
  $('judgeLog').innerHTML=H.log.length
@@ -1160,77 +1149,25 @@ function eventBroadcast(){
  if(!H||!H.event)return;
  ensureEventState();
  mqttPub(topicAll(H.room),{t:'eventstate',seq:H.seq||0,open:H.ev.open,judgeName:H.judgeName,
-  queue:H.ev.queue.map(e=>({clientId:e.clientId,name:e.name})),
-  selected:H.ev.selected.slice(),
-  champion:H.ev.champion?{name:H.ev.champion.name,role:H.ev.champion.role}:null,
-  wins:H.ev.wins,streakName:H.ev.streakName,streak:H.ev.streak,
+  seats:H.ev.seats.map(e=>e?{clientId:e.clientId,name:e.name}:null),
+  afterMatch:!!H.ev.afterMatch,
   started:H.started,phase:H.phase,round:H.round,roundDeadlineAt:H.roundDeadlineAt||0,serverNow:Date.now(),scores:H.scores,paused:!!H.paused,
   names:{p1:H.players.p1.name,p2:H.players.p2.name},
   states:{p1:H.players.p1.state,p2:H.players.p2.state},
   log:H.log.slice(-12)},true);
 }
-function returnEntryToQueue(entry,front){
- if(!entry)return;
- const r=queueAdd(H.ev.queue,{...entry,lastSeen:Date.now()},30);
- if(r.ok){
-  H.ev.queue=r.queue;
-  if(front){
-   const i=H.ev.queue.findIndex(e=>e.clientId===entry.clientId);
-   if(i>0)H.ev.queue.unshift(H.ev.queue.splice(i,1)[0]);
-  }
- }
- mqttPub(topicDown(H.room,'join-'+entry.clientId),
-  {t:'queued',pos:H.ev.queue.findIndex(e=>e.clientId===entry.clientId)+1});
-}
-function dispositionPending(mode){
- const ev=H.ev;
- const pending=ev.pendingTie.length?ev.pendingTie.slice()
-  :(ev.pendingLoser?[ev.pendingLoser]:[]);
- pending.forEach(entry=>{
-  if(mode==='queue')returnEntryToQueue(entry,false);
-  else mqttPub(topicDown(H.room,'join-'+entry.clientId),
-   {t:'eventout',reason:'انتهى نزالك وطلعت من الطابور بقرار الحكم. تقدر تنضم من جديد بالكود من الصفحة الرئيسية.'});
- });
- ev.pendingLoser=null;ev.pendingTie=[];ev.afterMatch=false;
-}
-function eventToggleSelect(clientId){
- if(!H||!H.event||(H.started&&H.phase!=='ended')||H.ev.afterMatch)return;
- const ev=H.ev;
- if(ev.selected.includes(clientId))ev.selected=ev.selected.filter(id=>id!==clientId);
- else{
-  const max=ev.champion?1:2;
-  if(ev.selected.length>=max)ev.selected.shift();
-  ev.selected.push(clientId);
- }
- hostRender();eventBroadcast();}
-function eventFirstTwo(){
- if(!H||!H.event||(H.started&&H.phase!=='ended')||H.ev.afterMatch)return;
- const max=H.ev.champion?1:2;
- H.ev.selected=H.ev.queue.slice(0,max).map(e=>e.clientId);
- hostRender();eventBroadcast();}
 function assignEventPlayer(entry,role){
+ const was=H.players[role]&&H.players[role].token===entry.token?H.players[role].connected:false;
  H.players[role]=playerFromEntry(entry,'يتصل بالنزال…');
+ H.players[role].connected=was;
  mqttPub(topicDown(H.room,'join-'+entry.clientId),{t:'assigned',role,event:true});
  mqttPub(topicDown(H.room,role),{t:'assigned',role,event:true});
 }
 function eventStartDuel(){
- if(!H||!H.event||!eventSelectionReady())return;
+ if(!H||!H.event||!eventSeatsReady())return;
  const ev=H.ev;
- let entries,roles;
- if(ev.champion){
-  const challenger=ev.queue.find(e=>e.clientId===ev.selected[0]);
-  if(!challenger)return;
-  ev.queue=ev.queue.filter(e=>e.clientId!==challenger.clientId);
-  entries={[ev.champion.role]:ev.champion,[ev.champion.role==='p1'?'p2':'p1']:challenger};
- }else{
-  const a=ev.queue.find(e=>e.clientId===ev.selected[0]);
-  const b=ev.queue.find(e=>e.clientId===ev.selected[1]);
-  if(!a||!b||a.clientId===b.clientId)return;
-  ev.queue=ev.queue.filter(e=>e.clientId!==a.clientId&&e.clientId!==b.clientId);
-  entries={p1:a,p2:b};
- }
- ev.selected=[];ev.current={p1:{...entries.p1,role:'p1'},p2:{...entries.p2,role:'p2'}};
- ev.afterMatch=false;ev.pendingLoser=null;ev.pendingTie=[];ev.proposedWinner=null;
+ ev.current={p1:{...ev.seats[0],role:'p1'},p2:{...ev.seats[1],role:'p2'}};
+ ev.afterMatch=false;ev.winnerRole=null;ev.loserRole=null;ev.proposedWinner=null;ev.open=false;
  H.started=false;H.phase='starting';H.paused=false;H.rematch={p1:false,p2:false};
  H.scores={p1:0,p2:0};H.round=1;H.carry=0;H.tiebreak=false;H.choices={p1:null,p2:null};
  H.log=[];H.lastReveal=null;H.pendingReveal=null;H.eventResultRecorded=false;
@@ -1238,48 +1175,55 @@ function eventStartDuel(){
  assignEventPlayer(ev.current.p2,'p2');
  $('eventResult').textContent='النزال: '+ev.current.p1.name+' ضد '+ev.current.p2.name+' — بانتظار اتصالهما.';
  $('judgeMsg').textContent='أنت الحكم. النتيجة كل جولة بقرارك بعد الكشف.';
- hostRender();hostBroadcastLobby();hostBroadcastStates();eventBroadcast();}
-function eventNext(mode){
+ hostRender();hostBroadcastLobby();hostBroadcastStates();eventBroadcast();
+ if(H.players.p1.connected&&H.players.p2.connected)hostStart();
+}
+function eventNewMatch(){
  if(!H||!H.event||!H.ev.afterMatch)return;
- dispositionPending(mode==='out'?'out':'queue');
- if(H.ev.champion&&H.ev.queue.length){
-  H.ev.selected=[H.ev.queue[0].clientId];
-  if(eventSelectionReady()){eventStartDuel();return}
- }else if(!H.ev.champion&&H.ev.queue.length>=2){
-  H.ev.selected=H.ev.queue.slice(0,2).map(e=>e.clientId);
-  if(eventSelectionReady()){eventStartDuel();return}
- }
- $('eventResult').textContent=H.ev.champion
-  ?'الفائز باقي على الكرسي. اختر متحديًا من الطابور.'
-  :'اختر متسابقين من الطابور للنزال الجاي.';
- hostRender();eventBroadcast();}
-function eventRematchSame(){
- if(!H||!H.event||!H.ev.current)return;
- const cur=H.ev.current;
- H.ev.afterMatch=false;H.ev.pendingLoser=null;H.ev.pendingTie=[];H.ev.proposedWinner=null;
- H.ev.champion=null;H.ev.selected=[];
- H.started=false;H.phase='starting';H.paused=false;H.gen=(H.gen||0)+1;
- H.scores={p1:0,p2:0};H.round=1;H.carry=0;H.tiebreak=false;H.choices={p1:null,p2:null};
- H.log=[];H.lastReveal=null;H.pendingReveal=null;H.eventResultRecorded=false;
- ['p1','p2'].forEach(role=>{
-  const was=H.players[role].connected;
-  H.players[role]=playerFromEntry(cur[role],'جاهز للإعادة…');
-  H.players[role].connected=was;
-  mqttPub(topicDown(H.room,'join-'+cur[role].clientId),{t:'assigned',role,event:true,rematch:true});
-  mqttPub(topicDown(H.room,role),{t:'assigned',role,event:true,rematch:true});
- });
- $('eventResult').textContent='إعادة النزال: '+cur.p1.name+' ضد '+cur.p2.name;
- hostRender();hostBroadcastLobby();hostBroadcastStates();eventBroadcast();if(H.players.p1.connected&&H.players.p2.connected)hostStart();
+ const judgeName=H.judgeName;
+ const oldRoom=H.room;
+ /* الكود القديم ينتهي هنا: لا يدخل به أحد بعد، والفائز ما يبقى إلا بدعوة جديدة */
+ mqttPub(topicAll(oldRoom),{t:'eventout',reason:'انتهت المباراة وانتهى كودها. انتظر دعوة جديدة من الحكم بالشات.'});
+ createMatch(true,judgeName);
+ $('eventResult').textContent='مباراة جديدة بكود جديد. انسخ الدعوة وارسلها للشات، وأول اثنين يدخلون يتبارون.';
+ $('judgeMsg').textContent='الفائز السابق ما يبقى تلقائيًا؛ يدخل من جديد بالكود الجديد إذا يبي.';
+ hostRender();
 }
 function toggleJoinOpen(){
- if(!H||!H.event)return;
+ if(!H||!H.event||H.started||H.ev.afterMatch)return;
  H.ev.open=!H.ev.open;hostRender();eventBroadcast();}
-function kickQueue(clientId){
+function kickEventPlayer(role){
  if(!H||!H.event)return;
- H.ev.queue=H.ev.queue.filter(e=>e.clientId!==clientId);
- H.ev.selected=H.ev.selected.filter(id=>id!==clientId);
- mqttPub(topicDown(H.room,'join-'+clientId),{t:'kicked',reason:'طردك الحكم من الطابور.'});
- hostRender();eventBroadcast();}
+ const i=role==='p1'?0:1;
+ const entry=H.ev.seats[i]||(H.ev.current&&H.ev.current[role]);
+ if(!entry)return;
+ if(entry.token&&!H.ev.banned.includes(entry.token))H.ev.banned.push(entry.token);
+ mqttPub(topicDown(H.room,'join-'+entry.clientId),{t:'kicked',reason:'طردك الحكم من الفعالية.'});
+ mqttPub(topicDown(H.room,role),{t:'kicked',clientId:entry.clientId,reason:'طردك الحكم من الفعالية.'});
+ const wasActive=H.started||H.phase==='starting'||H.phase==='judging'||H.phase==='finalDecision'||H.phase==='reveal';
+ H.ev.seats[i]=null;
+ H.players[role]=emptyPlayer(i===0?'بانتظار دخول اللاعب الأول':'بانتظار دخول اللاعب الثاني');
+ if(H.ev.afterMatch){
+  /* بعد النهاية الكود منتهي أصلًا: الطرد ما يفتح مقعدًا ولا يرجّع الكود */
+  $('eventResult').textContent='طردت '+entry.name+'. كود هذه المباراة منتهي، أنشئ مباراة جديدة بكود جديد.';
+ }else if(wasActive||H.ev.current){
+  /* طرد أثناء النزال يلغي المباراة الحالية، واللاعب الباقي ينتظر لاعبًا ثانيًا بنفس كود ما قبل البدء */
+  H.gen=(H.gen||0)+1;H.started=false;H.phase='lobby';H.paused=false;
+  H.ev.current=null;H.ev.afterMatch=false;H.ev.winnerRole=null;H.ev.loserRole=null;H.ev.proposedWinner=null;
+  H.ev.open=true;H.choices={p1:null,p2:null};H.pendingReveal=null;
+  const other=role==='p1'?'p2':'p1',oi=other==='p1'?0:1;
+  if(H.ev.seats[oi]){
+   H.players[other]=playerFromEntry(H.ev.seats[oi],'بانتظار لاعب ثانٍ وبدء الحكم…');
+   H.players[other].connected=true;
+   mqttPub(topicDown(H.room,'join-'+H.ev.seats[oi].clientId),{t:'seated',role:other,event:true,waiting:true});
+  }
+  mqttPub(topicAll(H.room),{t:'pause',paused:false});
+  $('eventResult').textContent='طردت '+entry.name+' وألغيت النزال. المقعد فاضي للاعب جديد.';
+  $('judgeMsg').textContent='إذا اكتمل اللاعبان اضغط بدء النزال.';
+ }else{
+  $('eventResult').textContent='طردت '+entry.name+'. المقعد فاضي للاعب جديد.';
+ }
+ hostRender();hostBroadcastLobby();hostBroadcastStates();eventBroadcast();}
 function togglePause(){
  if(!H||!H.event||!H.started||H.phase==='ended')return;
  H.paused=!H.paused;
@@ -1289,11 +1233,11 @@ function togglePause(){
  $('judgeMsg').textContent=H.paused?'أوقفت النزال مؤقتًا.':'استأنفت النزال.';
  hostRender();hostBroadcastStates();eventBroadcast();}
 function eventRestartDuel(){
- if(!H||!H.event||!H.ev.current||H.phase==='lobby')return;
+ if(!H||!H.event||!H.ev.current||H.phase==='lobby'||H.phase==='ended'||H.ev.afterMatch)return;
  H.gen=(H.gen||0)+1;H.paused=false;H.started=false;H.phase='starting';
  H.scores={p1:0,p2:0};H.round=1;H.carry=0;H.tiebreak=false;H.choices={p1:null,p2:null};
  H.log=[];H.lastReveal=null;H.pendingReveal=null;H.eventResultRecorded=false;
- H.ev.afterMatch=false;H.ev.pendingLoser=null;H.ev.pendingTie=[];H.ev.proposedWinner=null;
+ H.ev.afterMatch=false;H.ev.winnerRole=null;H.ev.loserRole=null;H.ev.proposedWinner=null;
  ['p1','p2'].forEach(role=>{
   const was=H.players[role].connected;
   H.players[role]=playerFromEntry(H.ev.current[role],'جاهز لإعادة النزال…');
@@ -1307,18 +1251,20 @@ function eventRestartDuel(){
 function eventCancelDuel(){
  if(!H||!H.event||!H.ev.current||H.phase==='ended')return;
  H.gen=(H.gen||0)+1;H.started=false;H.phase='lobby';H.paused=false;
- const cur=H.ev.current;
- const champion=H.ev.champion;
- ['p1','p2'].forEach(role=>{
-  const entry=cur[role];
-  if(champion&&entry.clientId===champion.clientId)return;
-  returnEntryToQueue(entry,true);
+ H.ev.current=null;H.ev.afterMatch=false;H.ev.winnerRole=null;H.ev.loserRole=null;H.ev.proposedWinner=null;
+ H.ev.open=true;H.choices={p1:null,p2:null};H.pendingReveal=null;
+ ['p1','p2'].forEach((role,i)=>{
+  const entry=H.ev.seats[i];
+  if(entry){
+   entry.lastSeen=Date.now();
+   H.players[role]=playerFromEntry(entry,'بانتظار بدء الحكم…');
+   H.players[role].connected=true;
+   mqttPub(topicDown(H.room,'join-'+entry.clientId),{t:'seated',role,event:true,waiting:true});
+  }else H.players[role]=emptyPlayer(i===0?'بانتظار دخول اللاعب الأول':'بانتظار دخول اللاعب الثاني');
  });
- H.ev.current=null;H.ev.selected=[];H.choices={p1:null,p2:null};
- H.players={p1:emptyPlayer('بانتظار اختيار متسابق'),p2:emptyPlayer('بانتظار اختيار متسابق')};
  mqttPub(topicAll(H.room),{t:'pause',paused:false});
- $('eventResult').textContent='ألغيت النزال بقرار الحكم، ورجع المتسابقون للطابور.';
- $('judgeMsg').textContent='اختر متسابقين من الطابور ثم ابدأ النزال.';
+ $('eventResult').textContent='ألغيت النزال بقرار الحكم، واللاعبان باقيان بمقعديهما.';
+ $('judgeMsg').textContent='اضغط بدء النزال إذا تبي تبدأ من جديد، أو اطرد لاعبًا.';
  hostRender();hostBroadcastLobby();hostBroadcastStates();eventBroadcast();}
 function hostChoice(from,msg){
  const p=H.players[from];
@@ -1338,31 +1284,44 @@ function hostOnMsg(topic,msg){
  if(msg.t==='chat'){hostChat(from,msg);return}
  if(msg.t==='joinreq'){
   if(H.event){
-   const currentRole=['p1','p2'].find(role=>H.ev.current&&H.ev.current[role]&&
-    (H.ev.current[role].clientId===msg.clientId||H.ev.current[role].token===msg.token));
-   if(currentRole){
-    mqttPub(topicDown(H.room,'join-'+msg.clientId),{t:'assigned',role:currentRole,event:true});return}
-   if(!H.ev.open){mqttPub(topicDown(H.room,'join-'+msg.clientId),{t:'closed',reason:'الحكم قفل الانضمام للفعالية حاليًا.'});return}
-   const entry={clientId:msg.clientId,token:msg.token,name:(msg.name||'').slice(0,20)||'متسابق',lastSeen:Date.now()};
-   const taken=[H.judgeName,H.players.p1.name,H.players.p2.name];
-   if(taken.some(n=>n&&n.trim().toLowerCase()===entry.name.trim().toLowerCase())){
+   const entry={clientId:msg.clientId,token:msg.token,name:(msg.name||'').slice(0,20)||'لاعب',lastSeen:Date.now()};
+   if(H.ev.banned.includes(entry.token)){
+    mqttPub(topicDown(H.room,'join-'+msg.clientId),{t:'kicked',reason:'طردك الحكم من الفعالية.'});return}
+   const seatRole=['p1','p2'].find((role,i)=>H.ev.seats[i]&&
+    (H.ev.seats[i].clientId===msg.clientId||H.ev.seats[i].token===msg.token));
+   if(seatRole){
+    const i=seatRole==='p1'?0:1;
+    H.ev.seats[i]={...H.ev.seats[i],clientId:msg.clientId,lastSeen:Date.now()};
+    if(H.ev.current&&H.ev.current[seatRole])H.ev.current[seatRole]={...H.ev.current[seatRole],clientId:msg.clientId,lastSeen:Date.now()};
+    H.players[seatRole].clientId=msg.clientId;H.players[seatRole].lastSeen=Date.now();H.players[seatRole].connected=true;
+    mqttPub(topicDown(H.room,'join-'+msg.clientId),
+     H.ev.current?{t:'assigned',role:seatRole,event:true}:{t:'seated',role:seatRole,event:true});
+    hostRender();eventBroadcast();return}
+   if(H.ev.afterMatch){
+    mqttPub(topicDown(H.room,'join-'+msg.clientId),
+     {t:'full',reason:'انتهت هذه المباراة وانتهى كودها. انتظر دعوة جديدة من الحكم.'});return}
+   if(!H.ev.open){
+    const full=H.ev.seats.every(Boolean);
+    mqttPub(topicDown(H.room,'join-'+msg.clientId),
+     {t:full?'full':'closed',reason:full?'المباراة ممتلئة — لاعبان فقط.':'الحكم قفل الانضمام للفعالية حاليًا.'});return}
+   if(entry.name.trim().toLowerCase()===H.judgeName.trim().toLowerCase()){
     mqttPub(topicDown(H.room,'join-'+msg.clientId),{t:'full',reason:'الاسم مستخدم بالفعالية، اختر اسمًا ثانيًا.'});return}
-   const r=queueAdd(H.ev.queue,entry,30);
+   const r=seatAdd(H.ev.seats,entry);
    if(!r.ok){mqttPub(topicDown(H.room,'join-'+msg.clientId),
-    {t:'full',reason:r.reason==='name'?'الاسم مأخوذ بالطابور، اختر اسمًا ثانيًا.':'الطابور ممتلئ حاليًا.'});return}
-   H.ev.queue=r.queue;
-   mqttPub(topicDown(H.room,'join-'+msg.clientId),{t:'queued',pos:r.pos});
-   hostRender();eventBroadcast();return;
+    {t:'full',reason:r.reason==='name'?'الاسم مستخدم بالفعالية، اختر اسمًا ثانيًا.':'المباراة ممتلئة — لاعبان فقط.'});return}
+   H.ev.seats=r.seats;
+   const i=r.role==='p1'?0:1;
+   H.players[r.role]=playerFromEntry(H.ev.seats[i],'داخل ✓ بانتظار '+(H.ev.seats[1-i]?'بدء الحكم…':'لاعب ثانٍ…'));
+   H.players[r.role].connected=true;
+   const other=r.role==='p1'?'p2':'p1';
+   if(H.ev.seats[1-i]&&!H.ev.current)H.players[other].state='داخل ✓ بانتظار بدء الحكم…';
+   mqttPub(topicDown(H.room,'join-'+msg.clientId),{t:'seated',role:r.role,event:true});
+   hostRender();hostBroadcastLobby();hostBroadcastStates();eventBroadcast();return;
   }
   const p2=H.players.p2;
   if(p2.token&&p2.token!==msg.token&&(p2.connected||H.started)){
    mqttPub(topicDown(H.room,'join-'+msg.clientId),{t:'full',reason:'المباراة ممتلئة بلاعبين اثنين.'});return}
   mqttPub(topicDown(H.room,'join-'+msg.clientId),{t:'assigned',role:'p2'});
-  return;
- }
- if(msg.t==='queueping'&&H.event){
-  const e=H.ev.queue.find(x=>x.clientId===msg.clientId&&x.token===msg.token);
-  if(e)e.lastSeen=Date.now();
   return;
  }
  if(from!=='p1'&&from!=='p2')return;
@@ -1378,6 +1337,9 @@ function hostOnMsg(topic,msg){
   p.token=msg.token; p.clientId=msg.clientId||p.clientId;
   p.name=H.event?p.name:((msg.name||'').slice(0,20)||'الخصم');
   p.connected=true; p.lastSeen=Date.now();
+  if(H.event){const si=from==='p1'?0:1;
+   if(H.ev.seats[si]&&H.ev.seats[si].token===p.token){H.ev.seats[si].clientId=p.clientId;H.ev.seats[si].lastSeen=Date.now()}
+   if(H.ev.current&&H.ev.current[from]){H.ev.current[from].clientId=p.clientId;H.ev.current[from].lastSeen=Date.now()}}
   if(!H.event)oppName=p.name;
   if(!H.started)p.state='متصل ✓';
   else if(!H.choices[from])p.state='يختار بطاقة…';
@@ -1388,7 +1350,10 @@ function hostOnMsg(topic,msg){
   return;
  }
  if(!p.token||msg.token!==p.token)return;
- p.lastSeen=Date.now(); if(!p.connected){p.connected=true;hostBroadcastLobby()}
+ p.lastSeen=Date.now();
+ if(H.event){const si=from==='p1'?0:1;
+  if(H.ev.seats[si]&&H.ev.seats[si].token===p.token)H.ev.seats[si].lastSeen=Date.now()}
+ if(!p.connected){p.connected=true;hostBroadcastLobby()}
  if(msg.t==='ack'){H.ack=H.ack||{p1:0,p2:0};
   if(typeof msg.seq==='number')H.ack[from]=Math.max(H.ack[from]||0,msg.seq);return}
  if(msg.t==='sync'){mqttPub(topicDown(H.room,from),hostSnapshotFor(from));return}
@@ -1439,19 +1404,15 @@ function finalizeEventWinner(winnerRole,how){
  if(!H.event||H.eventResultRecorded||!winnerRole)return;
  H.eventResultRecorded=true;
  const winner=H.players[winnerRole],loserRole=winnerRole==='p1'?'p2':'p1',loser=H.players[loserRole];
- H.ev.wins[winner.name]=(H.ev.wins[winner.name]||0)+1;
- if(H.ev.streakName===winner.name)H.ev.streak++;
- else{H.ev.streakName=winner.name;H.ev.streak=1}
- H.ev.champion={...(H.ev.current?H.ev.current[winnerRole]:entryOf(winnerRole)),role:winnerRole};
- H.ev.pendingLoser=H.ev.current?{...H.ev.current[loserRole]}:entryOf(loserRole);
- H.ev.pendingTie=[];H.ev.afterMatch=true;H.ev.proposedWinner=null;
+ H.ev.winnerRole=winnerRole;H.ev.loserRole=loserRole;
+ H.ev.afterMatch=true;H.ev.proposedWinner=null;H.ev.open=false; /* انتهى كود هذه المباراة */
  H.phase='ended';H.started=false;H.paused=false;hostBumpSeq();
  H.endedInfo={winner:winnerRole,scores:H.scores,event:true,seq:H.seq,round:H.round,
   names:{p1:H.players.p1.name,p2:H.players.p2.name},reason:'أعلن الحكم فوز '+winner.name+'.'};
  H.players.p1.state='انتهى النزال';H.players.p2.state='انتهى النزال';
  const line='قرار الحكم النهائي: فاز '+winner.name+(how?' ('+how+')':'')+'. النتيجة '+H.scores.p1+' — '+H.scores.p2+'.';
  H.log.push(line);
- $('eventResult').textContent='انتهى النزال: فاز '+winner.name+' وبقي على الكرسي. اختر التالي ومصير الخاسر، أو إعادة نفس المتسابقين.';
+ $('eventResult').textContent='انتهى النزال: فاز '+winner.name+'. انتهى كود هذه المباراة، اضغط إنشاء مباراة جديدة وارسل الدعوة الجديدة للشات.';
  $('judgeMsg').textContent=line;
  mqttPub(topicAll(H.room),{t:'ended',seq:H.seq,winner:winnerRole,scores:H.scores,event:true,
   names:{p1:H.players.p1.name,p2:H.players.p2.name},reason:'أعلن الحكم فوز '+winner.name+'.'});
@@ -1621,9 +1582,12 @@ function openJoin(room,role,isEvent){
  document.title=isEvent?'أوتلاو | فعالية بث':'أوتلاو | مباراة';
  $('joinTag').textContent=(isEvent?'فعالية بث · غرفة ':'غرفة ')+room;
  $('joinTitle').textContent='وش اسمك؟';
- $('joinSub').textContent=isEvent?'اسمك يظهر بطابور المتسابقين ولوحة الصدارة عند الحكم.':
-  (role?'ادخل اسمك وتبدأ المباراة أول ما تدخل.':'ادخل اسمك وبتنضم للمباراة أو طابور الفعالية حسب الرمز.');
+ $('joinSub').textContent=isEvent?'أول اثنين يدخلون يتبارون والحكم الستريمر.':
+  (role?'ادخل اسمك وتبدأ المباراة أول ما تدخل.':'ادخل اسمك وبتنضم للمباراة أو فعالية البث حسب الرمز.');
+ $('joinCode').value=room;
+ $('joinRoomCode').value=room;
  $('playerName').value='';
+ $('joinBtn').disabled=false;
  setConn('joinConn','');
  show('join');
  setTimeout(()=>$('playerName').focus(),300);
@@ -1647,7 +1611,7 @@ function submitJoin(){
     /* لو المضيف كان بالخلفية (يرسل الدعوة) يضيع الطلب: نعيده كل 4 ثوانٍ لين يرد */
     clearInterval(P.joinInt);
     P.joinInt=setInterval(()=>{
-     if(!P||P.role||mode==='spectator'||!$('joinBtn').disabled){clearInterval(P&&P.joinInt);return}
+     if(!P||mode==='seated'||!$('joinBtn').disabled){clearInterval(P&&P.joinInt);return}
      sendJoin();
     },4000);
    }
@@ -1660,9 +1624,10 @@ function playerHello(){
  P.helloAt=Date.now();
  clearInterval(P.hbInt);
  P.hbInt=setInterval(()=>{
-  if(!P||(mode!=='player'&&mode!=='spectator'))return;
-  if(mode==='spectator'){
-   mqttPub(topicUp(P.room,'queue'),{t:'queueping',clientId:P.clientId,token:P.token});
+  if(!P||(mode!=='player'&&mode!=='seated'))return;
+  if(mode==='seated'){
+   mqttPub(topicUp(P.room,P.role),{t:'ping',token:P.token});
+   mqttPub(topicUp(P.room,'join'),{t:'joinreq',clientId:P.clientId,token:P.token,name:P.name,event:true});
   }else if(P.role){
    mqttPub(topicUp(P.room,P.role),{t:'ping',token:P.token});
    if(P.pendingChoice&&P.appliedRevealRound<P.pendingChoice.round)
@@ -1682,11 +1647,12 @@ function playerHelloResend(){
  lastHelloResend=Date.now();
  mqttPub(topicUp(P.room,P.role),{t:'hello',token:P.token,name:P.name,clientId:P.clientId});
 }
-function spectatorPingStart(){
+function seatedPingStart(){
  clearInterval(P.hbInt);
  P.hbInt=setInterval(()=>{
-  if(!P||mode!=='spectator')return;
-  mqttPub(topicUp(P.room,'queue'),{t:'queueping',clientId:P.clientId,token:P.token});
+  if(!P||mode!=='seated')return;
+  mqttPub(topicUp(P.room,P.role),{t:'ping',token:P.token});
+  mqttPub(topicUp(P.room,'join'),{t:'joinreq',clientId:P.clientId,token:P.token,name:P.name,event:true});
   if(Date.now()-P.lastHostAlive>45000)
    setConn('specConn','انقطع اتصال الحكم… إذا رجع تستمر الفعالية.',true);
  },4000);
@@ -1805,68 +1771,69 @@ function applyNext(msg){
  sendPlayerState('choosing');startRoundTimer(msg);playerAck(msg.seq);
 }
 function specRenderState(msg){
- if(msg.names){$('specWho1').textContent=msg.names.p1||'المتسابق الأول';
-  $('specWho2').textContent=msg.names.p2||'المتسابق الثاني'}
- const q=msg.queue||[];
- const idx=q.findIndex(e=>e.clientId===P.clientId);
- if(idx>=0){P.position=idx+1;
-  $('specTitle').textContent='أنت في طابور المتسابقين';
-  $('specPos').textContent='مكانك بالطابور: '+P.position+' من '+q.length+
-   ((msg.selected||[]).includes(P.clientId)?' · الحكم اختارك ✓':'');}
- else if(mode==='spectator'){$('specPos').textContent='تتفرج على الفعالية'}
+ if(msg.names){$('specWho1').textContent=msg.names.p1||'اللاعب الأول';
+  $('specWho2').textContent=msg.names.p2||'اللاعب الثاني'}
+ const seats=msg.seats||[null,null];
+ const filled=seats.filter(Boolean).length;
+ const mine=P.role==='p1'?'اللاعب الأول':'اللاعب الثاني';
+ $('specTitle').textContent='أنت '+mine;
+ $('specPos').textContent='داخل ✓ مقعدك محفوظ · اللاعبان '+filled+' من 2';
  const judge=msg.judgeName?('الحكم: '+msg.judgeName+' · '):'';
- $('specStatus').textContent=judge+(msg.phase==='judging'
-   ?'انكشفت الجولة — بانتظار قرار الحكم'
-   :msg.phase==='finalDecision'?'انتهت النقاط — بانتظار تأكيد الحكم للفائز'
-   :(msg.started&&msg.phase!=='ended'
-   ?('نزال جارٍ · '+(msg.names.p1||'')+' '+msg.scores.p1+' — '+msg.scores.p2+' '+(msg.names.p2||'')+' · الجولة '+Math.min(msg.round,10)+(msg.paused?' · موقوف مؤقتًا بقرار الحكم':''))
-   :'بانتظار الحكم يختار متسابقين'))
-  +(msg.streak>0?(' · الفائز على الكرسي '+msg.streakName+' × '+msg.streak):'')
+ $('specStatus').textContent=judge+(msg.afterMatch
+   ?'انتهت المباراة وانتهى كودها، انتظر دعوة جديدة من الحكم'
+   :filled<2?'بانتظار دخول اللاعب الثاني'
+   :'اكتمل اللاعبان، بانتظار الحكم يبدأ النزال')
   +(msg.open?'':' · الانضمام مقفل حاليًا');
- $('specLeaderboard').innerHTML=leaderboardHTML(msg.wins);
 }
 function playerOnMsg(topic,msg){
- if(!P||(mode!=='player'&&mode!=='spectator'))return;
+ if(!P||(mode!=='player'&&mode!=='seated'))return;
  if(msg.t==='chat'){chatReceive(msg);return}
  if(msg.t==='hostalive'){P.lastHostAlive=Date.now();
-  if(mode==='spectator')setConn('specConn','');return}
- if(msg.t==='queued'){
-  mode='spectator';P.role=null;P.position=msg.pos;P.joined=true; show('eventWait');spectatorPingStart();
-  $('specTitle').textContent='أنت في طابور المتسابقين';
-  $('specPos').textContent='مكانك بالطابور: '+msg.pos;
-  $('specStatus').textContent='انتظر الحكم يختارك، وتقدر تتفرج على النزال الحالي.';
+  if(mode==='seated')setConn('specConn','');return}
+ if(msg.t==='seated'&&msg.role){
+  const wasSeated=mode==='seated'&&P.role===msg.role;
+  mode='seated';P.role=msg.role;P.event=true;P.joined=true;P.started=false;
+  mqttSubscribe(topicDown(P.room,P.role));
+  show('eventWait');seatedPingStart();
+  $('specTitle').textContent='أنت '+(msg.role==='p1'?'اللاعب الأول':'اللاعب الثاني');
+  $('specPos').textContent='داخل ✓ مقعدك محفوظ';
+  $('specStatus').textContent=msg.waiting?'بانتظار لاعب ثانٍ وبدء الحكم…':'بانتظار اكتمال اللاعبين وبدء الحكم…';
+  $('specMsg').textContent='الحكم يبدأ النزال أول ما يكتمل اللاعبان.';
   setConn('specConn','');return;
  }
  if(msg.t==='kicked'||msg.t==='closed'||msg.t==='eventout'){
-  setConn(mode==='spectator'?'specConn':'joinConn',msg.reason||'ما تقدر تنضم حاليًا.',true);
-  if(mode==='spectator'||msg.t==='eventout'){
-   mode='spectator';P.role=null;show('eventWait');
-   $('specTitle').textContent='طلعت من الطابور';$('specPos').textContent=msg.reason||'';
-   $('specStatus').textContent='تقدر تنضم من جديد بالكود من الصفحة الرئيسية.';
-  }
+  if(msg.clientId&&msg.clientId!==P.clientId&&mode!=='seated')return;
+  clearInterval(P.hbInt);clearInterval(P.joinInt);
+  const wasIn=mode==='seated'||P.joined;
+  mode='player';P.role=null;P.joined=false;P.started=false;
+  if(wasIn){
+   show('eventWait');
+   $('specTitle').textContent=msg.t==='eventout'?'انتهت المباراة':'طلعت من الفعالية';
+   $('specPos').textContent=msg.reason||'ما تقدر تنضم حاليًا.';
+   $('specStatus').textContent=msg.t==='eventout'
+    ?'انتهى كود هذه المباراة، انتظر دعوة جديدة من الحكم بالشات.'
+    :'ارجع للرئيسية إذا وصلك كود جديد.';
+   setConn('specConn','',false);
+  }else setConn('joinConn',msg.reason||'ما تقدر تنضم حاليًا.',true);
   $('joinBtn').disabled=false;return;
  }
- if(msg.t==='eventstate'){if(mode==='spectator')specRenderState(msg);return}
+ if(msg.t==='eventstate'){if(mode==='seated')specRenderState(msg);return}
  if(msg.t==='assigned'&&msg.role){
   const changed=P.role!==msg.role;
   P.role=msg.role;P.event=!!msg.event||P.event;mode='player';P.joined=true; mqttSubscribe(topicDown(P.room,P.role));
   clearInterval(P.hbInt);playerHello();
-  if(changed||!P.started)setConn('joinConn','الحكم اختارك ✓ جاري بدء النزال…');
+  if(changed||!P.started)setConn('joinConn','بدأ الحكم النزال ✓ جاري الدخول…');
   return;
  }
  if(msg.t==='pause'){
   paused=!!msg.paused; adoptRoundDeadline(msg);
-  if(mode==='spectator')$('specMsg').textContent=paused?'الحكم أوقف النزال مؤقتًا.':'الحكم استأنف النزال.';
+  if(mode==='seated')$('specMsg').textContent=paused?'الحكم أوقف النزال مؤقتًا.':'الحكم استأنف النزال.';
   else $('msg').textContent=paused?'الحكم أوقف النزال مؤقتًا. انتظر الاستئناف.':'الحكم استأنف النزال. كمّل اختيارك.';
   renderDistPanel();
   return;
  }
  if(msg.t==='decision'){
-  if(mode==='spectator'){
-   $('specMsg').textContent='قرار الحكم: '+msg.line;
-   if(!msg.finalProposal)startRevealBar('specNextBar','specNextFill',REVEAL_AUTO_READ_MS);
-   return;
-  }
+  if(mode==='seated')return;
   applyDecision(msg);
   return;
  }
@@ -1892,9 +1859,7 @@ function playerOnMsg(topic,msg){
   if(msg.round===round&&P.started&&(P.chosen||sel>=0)){playerAck(msg.seq);return}
   P.joined=true;applyDeal(msg);playerAck(msg.seq);return}
  if(msg.t==='states'){
-  if(mode==='spectator'){
-   $('specMsg').textContent='حالة المتسابقين عند الحكم: '+(msg.names.p1||'الأول')+': '+msg.p1+' · '+(msg.names.p2||'الثاني')+': '+msg.p2;
-   return}
+  if(mode==='seated')return;
   if(typeof msg.seq==='number'&&msg.seq<(P.syncSeq||0))return;
   const oppState=P.role==='p1'?msg.p2:msg.p1;
   P.oppState=oppState;
@@ -1907,17 +1872,7 @@ function playerOnMsg(topic,msg){
   return;
  }
  if(msg.t==='reveal'){
-  if(mode==='spectator'){
-   const vs=$('specVs');vs.className='vs show';
-   setTimeout(()=>{
-    $('specSlot1').innerHTML=revealCardHTML(CARDS[msg.p1.card],msg.p1.dist,msg.trick);
-    $('specSlot2').innerHTML=revealCardHTML(CARDS[msg.p2.card],msg.p2.dist,msg.trick);
-    vs.classList.add('hide');
-    const why=whyText(msg.p1.dist,msg.p2.dist,{w:msg.w,trick:msg.trick,kind:msg.kind},msg.names.p1,msg.names.p2);
-    $('specMsg').textContent=msg.judgePending?'انكشفت الجولة — بانتظار قرار الحكم. النقطة ما تسجلت بعد.':((msg.w===0?'تعادل. ':'')+why+' النتيجة '+msg.scores.p1+' — '+msg.scores.p2);
-   },REDUCED?80:650);
-   return;
-  }
+  if(mode==='seated')return;
   if(!P.role)return; /* لاعب ثالث بلا دور: تجاهل الكشف حتى لا تخرب شاشته */
   if(msg.round<round||msg.round<=(P.appliedRevealRound||0)){playerAck(msg.seq);return}
   playerShowReveal(msg,false);playerAck(msg.seq);return}
@@ -1937,7 +1892,7 @@ function playerOnMsg(topic,msg){
   return}
  if(msg.t==='ended'){
   if(mode==='player'&&!P.role)return; /* لاعب ثالث بلا دور */
-  if(mode==='spectator'){hideRevealBars();$('specMsg').textContent=msg.reason||'انتهت الفعالية.';return}
+  if(mode==='seated'){hideRevealBars();$('specMsg').textContent=msg.reason||'انتهت المباراة.';return}
   if(typeof msg.seq==='number')P.syncSeq=Math.max(P.syncSeq||0,msg.seq);
   const won=msg.winner&&msg.winner===P.role;
   playerAck(msg.seq);
@@ -2242,7 +2197,7 @@ function chatClean(text){
 function chatSend(payload){
  if(!P||mode==='solo')return;
  const msg=Object.assign({t:'chat',id:Date.now().toString(36)+'-'+(++chatSeq).toString(36)+Math.random().toString(36).slice(2,8),
-  name:payload.emote?'':(P.name||myName),role:P.isCreator?(H&&H.event?'judge':'p1'):(P.role||'queue'),ts:Date.now()},payload);
+  name:payload.emote?'':(P.name||myName),role:P.isCreator?(H&&H.event?'judge':'p1'):(P.role||'chat'),ts:Date.now()},payload);
  if(P.isCreator){ /* المضيف/الحكم يبث للكل ويعرض محليًا */
   mqttPub(topicAll(P.room),msg,false,0);chatReceive(msg);
  }else{
@@ -2264,10 +2219,6 @@ function hostChat(from,msg){
   const p=H.players[from];
   if(!p||!p.token||msg.token!==p.token)return;
   name=p.name;role=from;
- }else if(from==='chat'&&H.event){
-  const e=H.ev.queue.find(x=>x.clientId===msg.clientId&&x.token===msg.token);
-  if(!e)return;
-  name=e.name;role='queue';
  }else return;
  const now=Date.now();
  const mid=String(msg.id||'').slice(0,40);
@@ -2306,7 +2257,7 @@ function chatReceive(msg){
 function chatBubble(role,emote){
  let slotId=null;
  if(mode==='player'&&P)slotId=(role===P.role)?'mySlot':(role==='p1'||role==='p2')?'aiSlot':null;
- else if(mode==='spectator')slotId=role==='p1'?'specSlot1':role==='p2'?'specSlot2':null;
+ else if(mode==='seated')slotId=role==='p1'?'specSlot1':role==='p2'?'specSlot2':null;
  else if(mode==='judge')slotId=role==='p1'?'judgeSlot1':role==='p2'?'judgeSlot2':null;
  const slot=slotId?$(slotId):null;
  const host=slot?slot.parentElement:document.body;
@@ -2378,7 +2329,7 @@ function goHome(){
  if(P&&P.hbInt)clearInterval(P.hbInt);
  H=null;P=null;mode='home';paused=false;busy=false;
  document.title='أوتلاو | لعبة البطاقات';
- $('creatorName').value='';$('playerName').value='';$('joinCode').value='';
+ $('creatorName').value='';$('playerName').value='';$('joinCode').value='';$('joinRoomCode').value='';
  renderFan();show('home');
 }
 function leaveToHome(){
@@ -2395,12 +2346,13 @@ function leaveToHome(){
  try{Object.keys(localStorage).filter(k=>k.indexOf('outlaw-')===0).forEach(k=>localStorage.removeItem(k))}catch(e){}
  try{Object.keys(sessionStorage).filter(k=>k.indexOf('outlaw-')===0).forEach(k=>sessionStorage.removeItem(k))}catch(e){}
  renderFan();
- $('creatorName').value='';$('playerName').value='';
+ $('creatorName').value='';$('playerName').value='';$('joinCode').value='';$('joinRoomCode').value='';
  const q=new URLSearchParams(location.search);
- const room=(q.get('room')||'').toUpperCase(),role=q.get('role');
- if(room&&role==='p2'){openJoin(room,'p2',false)}
- else if(room&&q.get('mode')==='event'){openJoin(room,null,true)}
- else if(room){openJoin(room,null,false)}
+ const room=(q.get('room')||'').trim().toUpperCase(),role=q.get('role');
+ const validRoom=/^[A-Z0-9]{4,8}$/.test(room);
+ if(validRoom&&role==='p2'){openJoin(room,'p2',false)}
+ else if(validRoom&&q.get('mode')==='event'){openJoin(room,null,true)}
+ else if(validRoom){openJoin(room,null,false)}
  else{document.title='أوتلاو | لعبة البطاقات';show('home')}
  $('playerName').addEventListener('keydown',e=>{if(e.key==='Enter')submitJoin()});
  $('creatorName').addEventListener('keydown',e=>{if(e.key==='Enter')createMatch(false)});
