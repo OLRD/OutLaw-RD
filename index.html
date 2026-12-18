@@ -318,8 +318,9 @@ padding:11px 4px;font:inherit;font-weight:800;cursor:pointer}
 /* ===== شات مباشر + إيموتات ضفادع من 7TV/BetterTTV ===== */
 .slot{position:relative}
 /* شريط رسائل سفلي صغير أنيق */
-.chatwrap{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
-width:min(560px,calc(100vw - 20px));z-index:30;font-family:inherit;display:flex;flex-direction:column;gap:8px}
+.chatwrap{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);
+width:min(560px,calc(100vw - 20px));z-index:80;font-family:inherit;display:flex;flex-direction:column;gap:8px}
+body.chat-on .wrap{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))} /* مساحة سفلية بقدر الشريط حتى لا يغطي أزرار اللعب */
 .chatbar{display:flex;align-items:center;gap:6px;background:#101010;border:1px solid rgba(255,255,255,.14);border-radius:99px;padding:4px;box-shadow:0 16px 40px rgba(0,0,0,.55)}
 .chatbar input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--txt);font:inherit;
 font-size:.95rem;padding:8px 10px}
@@ -715,7 +716,8 @@ function backHTML(label,breathing){
 }
 function show(id){
  ['home','join','host','eventWait','game','end'].forEach(x=>$(x).classList.toggle('hidden',x!==id));
- const cw=$('chatWrap');if(cw)cw.classList.toggle('hidden',!(['host','eventWait','game'].includes(id)&&mode!=='solo'));
+ const cw=$('chatWrap');const chatOn=['host','eventWait','game','end'].includes(id)&&mode!=='solo';
+ if(cw)cw.classList.toggle('hidden',!chatOn);document.body.classList.toggle('chat-on',chatOn);
  const el=$(id);el.classList.remove('screen-in');void el.offsetWidth;el.classList.add('screen-in');
  window.scrollTo(0,0);
 }
@@ -732,7 +734,7 @@ function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
    (قبل: كل جهاز يختار سيرفر لحاله ويبدّل عند الفشل، فيصير المضيف والمنضم على سيرفرين مختلفين.) */
 let mqttLinks=[], mqttOnMsg=null, mqttSubs=[], mqttOnStatus=null,
     mqttWanted=false, mqttGen=0, mqttAttempts=0,
-    mqttWasConnected=false, mqttReturning=false, mqttHiddenAt=0, mqttOutbox={},
+    mqttWasConnected=false, mqttReturning=false, mqttHiddenAt=0, mqttOutbox={}, mqttChatQueue=[],
     mqttSeen=new Set(), mqttSeenQ=[], mqttRelinkTimer=null;
 const MQTT_KEEP_TYPES=['hostalive','lobby','states','eventstate','hello','joinreq','queueping','ping','state','choice','ack','sync'];
 function mqttUp(){return mqttLinks.some(l=>l.up)}
@@ -757,7 +759,7 @@ function mqttOpenAll(){
 function mqttConnect(subs,onMsg,onStatus){
  mqttCloseAll();
  mqttSubs=subs.slice(); mqttOnMsg=onMsg; mqttOnStatus=onStatus; mqttWanted=true;
- mqttAttempts=0; mqttWasConnected=false; mqttReturning=false; mqttOutbox={}; mqttSeen.clear(); mqttSeenQ=[];
+ mqttAttempts=0; mqttWasConnected=false; mqttReturning=false; mqttOutbox={}; mqttChatQueue=[]; mqttSeen.clear(); mqttSeenQ=[];
  mqttOpenAll();
 }
 function mqttSubscribe(topic){
@@ -829,6 +831,8 @@ function mqttLinkUp(l){
   /* إعادة إرسال رسائل الحالة المهمة اللي انحفظت وقت الانقطاع */
   const queued=Object.values(mqttOutbox); mqttOutbox={};
   queued.forEach(m=>mqttSend(m.topic,m.msg,m.retain));
+  const chats=mqttChatQueue; mqttChatQueue=[];
+  chats.forEach(m=>mqttSend(m.topic,m.msg,false,0));
   mqttStatus('connected','متصل ✓');
  }else{
   /* سيرفر إضافي دخل: نعيد الإعلان مرة وحدة (مجمّعة) ليوصل للطرف اللي ممكن يكون عليه */
@@ -844,20 +848,23 @@ function mqttForceReconnect(returning){
  mqttOpenAll();
 }
 function manualReconnect(){ mqttForceReconnect(true); }
-function mqttSend(topic,msg,retain){
+function mqttSend(topic,msg,retain,qos){
  const str=JSON.stringify(Object.assign({},msg,{_m:Date.now().toString(36)+Math.random().toString(36).slice(2,9)}));
- mqttLinks.forEach(l=>{if(l.up&&l.client)try{l.client.publish(topic,str,{qos:1,retain:!!retain})}catch(e){}});
+ mqttLinks.forEach(l=>{if(l.up&&l.client)try{l.client.publish(topic,str,{qos:qos===0?0:1,retain:!!retain})}catch(e){}});
 }
-function mqttPub(topic,msg,retain){
+function mqttPub(topic,msg,retain,qos){
  if(mqttUp()){
-  mqttSend(topic,msg,retain);
+  mqttSend(topic,msg,retain,qos);
+ }else if(msg.t==='chat'){
+  /* الشات ما يضيع وقت انقطاع لحظي: يُحفظ ويُرسل أول ما يرجع سيرفر */
+  if(mqttChatQueue.length<50)mqttChatQueue.push({topic,msg});
  }else if(MQTT_KEEP_TYPES.includes(msg.t)){
   /* نحفظ آخر رسالة حالة من كل نوع/موضوع فقط — بدون أي أرقام سرية */
   mqttOutbox[topic+'|'+msg.t]={topic,msg,retain:!!retain};
  }
 }
 function mqttDisconnect(){
- mqttWanted=false; mqttCloseAll(); mqttOutbox={};
+ mqttWanted=false; mqttCloseAll(); mqttOutbox={}; mqttChatQueue=[];
  ['hostReconn','joinReconn','specReconn','gameReconn'].forEach(id=>{
   const b=document.getElementById(id); if(b)b.classList.remove('show');
  });
@@ -2237,9 +2244,9 @@ function chatSend(payload){
  const msg=Object.assign({t:'chat',id:Date.now().toString(36)+'-'+(++chatSeq).toString(36)+Math.random().toString(36).slice(2,8),
   name:payload.emote?'':(P.name||myName),role:P.isCreator?(H&&H.event?'judge':'p1'):(P.role||'queue'),ts:Date.now()},payload);
  if(P.isCreator){ /* المضيف/الحكم يبث للكل ويعرض محليًا */
-  mqttPub(topicAll(P.room),msg);chatReceive(msg);
+  mqttPub(topicAll(P.room),msg,false,0);chatReceive(msg);
  }else{
-  mqttPub(topicUp(P.room,P.role||'chat'),Object.assign({},msg,{token:P.token,clientId:P.clientId}));
+  mqttPub(topicUp(P.room,P.role||'chat'),Object.assign({},msg,{token:P.token,clientId:P.clientId}),false,0);
   chatReceive(msg); /* عرض فوري، وصدى المضيف يُحذف بالمعرّف */
  }
 }
@@ -2271,7 +2278,7 @@ function hostChat(from,msg){
  const text=emote?null:chatClean(msg.text);
  if(!emote&&!text)return;
  const out={t:'chat',id:mid,name:emote?'':name,role,text,emote,ts:now}; /* الإيموت بلا اسم مرسل */
- mqttPub(topicAll(H.room),out);chatReceive(out);
+ mqttPub(topicAll(H.room),out,false,0);chatReceive(out);
 }
 function chatReceive(msg){
  if(!msg||!msg.id||chatSeen.has(msg.id))return;
@@ -2312,6 +2319,14 @@ function chatBubble(role,emote){
  setTimeout(()=>{b.remove();if(stack&&!stack.children.length)stack.remove()},2850);
 }
 chatInit();
+/* الشريط موجود دائمًا من بدء المباراة لين نهايتها بكل المراحل: شبكة أمان
+   تعيد إظهاره لو أي انتقال شاشة أخفاه، وتخفيه فقط بالرئيسية/الفردي */
+function chatEnsureVisible(){
+ const cw=$('chatWrap');if(!cw)return;
+ const on=mode!=='solo'&&['host','eventWait','game','end'].some(id=>{const el=$(id);return el&&!el.classList.contains('hidden')});
+ cw.classList.toggle('hidden',!on);document.body.classList.toggle('chat-on',on);
+}
+setInterval(chatEnsureVisible,400);
 
 /* ===== مؤقّت الجولة: موعد نهائي ثابت من المضيف =====
    الخروج من المتصفح/إخفاء الصفحة ثم الرجوع يكمل العد من نفس الموعد،
