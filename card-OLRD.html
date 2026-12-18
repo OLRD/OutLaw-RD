@@ -279,6 +279,34 @@ padding:11px 4px;font:inherit;font-weight:800;cursor:pointer}
 .proposal{background:rgba(217,164,65,.1);border:1px solid rgba(217,164,65,.45);border-radius:14px;padding:12px;margin:12px 0;line-height:1.8}
 .proposal b{color:var(--gold)}
 .homebtns .btn{margin-top:0}
+
+/* ===== شعار أوتلاو ثلاثي الأبعاد + موشن جرافيك ===== */
+.logo{width:clamp(104px,30vw,132px);height:clamp(104px,30vw,132px);perspective:700px}
+@media(min-width:900px) and (hover:hover) and (pointer:fine){.logo{width:150px;height:150px}}
+.logo .logo3d{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .35s var(--ease-flow);will-change:transform}
+.logo img{position:absolute;inset:0;transform:translateZ(26px);
+ box-shadow:0 18px 38px rgba(0,0,0,.65),0 0 0 2px rgba(255,255,255,.06),0 0 34px rgba(193,39,45,.35),inset 0 0 24px rgba(0,0,0,.5)}
+.logo .logo-depth{position:absolute;inset:3px;border-radius:50%;transform:translateZ(8px);
+ background:radial-gradient(circle at 35% 30%,#3a2323,#160f0f 70%);box-shadow:0 26px 44px rgba(0,0,0,.7),0 8px 0 #241313,0 14px 0 #180d0d}
+.logo .logo-shine{position:absolute;inset:0;border-radius:50%;transform:translateZ(34px);pointer-events:none;overflow:hidden}
+.logo .logo-shine::before{content:"";position:absolute;top:-30%;bottom:-30%;width:38%;left:-60%;
+ background:linear-gradient(105deg,transparent,rgba(255,255,255,.34),transparent);transform:skewX(-18deg);
+ animation:logoShine 4.8s var(--ease-flow) infinite}
+@keyframes logoShine{0%,55%{left:-60%}85%,100%{left:130%}}
+.logo .logo-ring2{position:absolute;inset:-13px;border-radius:50%;transform:translateZ(14px);pointer-events:none;
+ border:1.5px dashed rgba(217,164,65,.4);animation:spinRev 26s linear infinite}
+@keyframes spinRev{to{transform:translateZ(14px) rotate(-360deg)}}
+.logo .ember-dot{position:absolute;bottom:6%;width:5px;height:5px;border-radius:50%;pointer-events:none;
+ background:#ff9a6a;box-shadow:0 0 10px 2px rgba(255,120,60,.75);opacity:0;animation:emberRise 3.6s ease-in infinite}
+.logo .ember-dot:nth-child(1){left:22%;animation-delay:0s}
+.logo .ember-dot:nth-child(2){left:48%;animation-delay:1.2s;width:4px;height:4px}
+.logo .ember-dot:nth-child(3){left:72%;animation-delay:2.3s}
+@keyframes emberRise{0%{opacity:0;transform:translateY(0) scale(.7)}18%{opacity:.95}100%{opacity:0;transform:translateY(-118px) translateX(10px) scale(1.15)}}
+@media (prefers-reduced-motion:reduce){.logo .logo3d{transition:none}.logo .logo-shine::before,.logo .ember-dot,.logo .logo-ring2{animation:none}}
+.reconnbtn{display:none;margin:10px auto 2px;background:var(--red);color:#fff;border:0;border-radius:12px;
+ padding:12px 28px;font:inherit;font-weight:800;cursor:pointer;box-shadow:0 10px 24px rgba(193,39,45,.3)}
+.reconnbtn.show{display:block;animation:screenIn .35s var(--ease-flow) both}
+.reconnbtn:active{transform:scale(.96)}
 </style>
 </head>
 <body>
@@ -287,7 +315,7 @@ padding:11px 4px;font:inherit;font-weight:800;cursor:pointer}
 
 <!-- الشاشة الرئيسية: لاعبان أو فعالية بث -->
 <section id="home">
- <div class="logo"><img id="logoImg" alt="شعار أوتلاو"></div>
+ <div class="logo" id="logo3dWrap"><div class="logo3d"><div class="logo-depth"></div><img id="logoImg" alt="شعار أوتلاو"><div class="logo-ring2"></div><div class="logo-shine"></div><span class="ember-dot"></span><span class="ember-dot"></span><span class="ember-dot"></span></div></div>
  <h1>أوتلاو<small>OUTLAW</small></h1>
  <p class="tag">لعبة بطاقات بين لاعبين: كل جولة اختر بطاقة ووزّع نقاطها العشر هجوم ودفاع وخدعة، والخدعة لكسر التعادل فقط.</p>
  <div class="fan" id="fan"></div>
@@ -312,7 +340,7 @@ padding:11px 4px;font:inherit;font-weight:800;cursor:pointer}
 
 <!-- دخول اللاعب -->
 <section id="join" class="hidden">
- <div class="logo"><img id="logoImgJ" alt="شعار أوتلاو"></div>
+ <div class="logo"><div class="logo3d"><div class="logo-depth"></div><img id="logoImgJ" alt="شعار أوتلاو"><div class="logo-shine"></div></div></div>
  <h1>أوتلاو<small>OUTLAW</small></h1>
  <p class="tag" id="joinTag">دخول لاعب</p>
  <div class="mode joinpanel">
@@ -321,13 +349,14 @@ padding:11px 4px;font:inherit;font-weight:800;cursor:pointer}
   <input id="playerName" class="nameinput" maxlength="20" placeholder="اسمك" autocomplete="off">
   <button class="btn" id="joinBtn" onclick="submitJoin()">دخول الغرفة</button>
   <p class="connline" id="joinConn"></p>
+  <button class="reconnbtn" id="joinReconn" onclick="manualReconnect()">إعادة الاتصال</button>
  </div>
  <button class="hostbtn" onclick="goHome()">رجوع للرئيسية</button>
 </section>
 
 <!-- غرفة الانتظار / لوحة فعالية البث -->
 <section id="host" class="hidden">
- <div class="logo"><img id="logoImgH" alt="شعار أوتلاو"></div>
+ <div class="logo"><div class="logo3d"><div class="logo-depth"></div><img id="logoImgH" alt="شعار أوتلاو"><div class="logo-shine"></div></div></div>
  <h1>أوتلاو<small>OUTLAW</small></h1>
  <p class="tag" id="lobbyTitle">مباراتك جاهزة</p>
  <div class="mode roombox">
@@ -337,6 +366,7 @@ padding:11px 4px;font:inherit;font-weight:800;cursor:pointer}
   <span id="lobbySub">ارسل الكود لخصمك، يدخله من الصفحة الرئيسية وتبدأ المباراة عندكم.</span>
   <button class="copycode" id="copyCodeBtn" onclick="copyCode(this)">نسخ الكود</button>
   <p class="connline" id="hostConn"></p>
+  <button class="reconnbtn" id="hostReconn" onclick="manualReconnect()">إعادة الاتصال</button>
  </div>
  <div class="hplayers">
   <div class="hplayer"><b id="hostName1">أنت</b><span class="hstate ready" id="hostState1">جاهز ✓</span></div>
@@ -406,13 +436,14 @@ padding:11px 4px;font:inherit;font-weight:800;cursor:pointer}
 
 <!-- انتظار طابور الفعالية / التفرج -->
 <section id="eventWait" class="hidden">
- <div class="logo"><img id="logoImgE" alt="شعار أوتلاو"></div>
+ <div class="logo"><div class="logo3d"><div class="logo-depth"></div><img id="logoImgE" alt="شعار أوتلاو"><div class="logo-shine"></div></div></div>
  <h1>أوتلاو<small>OUTLAW</small></h1>
  <p class="tag" id="specTitle">أنت في الطابور</p>
  <div class="mode roombox">
   <b id="specPos"></b>
   <span id="specStatus"></span>
   <p class="connline" id="specConn"></p>
+  <button class="reconnbtn" id="specReconn" onclick="manualReconnect()">إعادة الاتصال</button>
  </div>
  <div class="arena">
   <div class="vs" id="specVs">VS</div>
@@ -465,6 +496,7 @@ padding:11px 4px;font:inherit;font-weight:800;cursor:pointer}
  </div>
  <div class="hand" id="hand"></div>
  <p class="connline" id="gameConn"></p>
+  <button class="reconnbtn" id="gameReconn" onclick="manualReconnect()">إعادة الاتصال</button>
 </section>
 
 <section id="end" class="hidden end">
@@ -523,7 +555,7 @@ function roomCodeGen(){const ch='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(l
 const $=id=>document.getElementById(id);
 const STATS=[['هجوم','var(--red)'],['دفاع','var(--blue)'],['خدعة','var(--gold)']];
 const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt','wss://test.mosquitto.org:8081'];
+const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt','wss://test.mosquitto.org:8081','wss://broker-cn.emqx.io:8084/mqtt','wss://mqtt-dashboard.com:8884/mqtt'];
 const WAIT_PHRASES=['الخصم يفكر… لا تستعجله، المواجهة تحتاج صبر','بطاقته تتنفس… وش مخبي وراها؟','الغبار يهدأ قبل الكشف…','يمكن يوزّع هجومي، ويمكن يخدعك. اصبر.','أنت قفلت اختيارك، الحين دوره يتعرق'];
 
 /* حالة عامة */
@@ -557,54 +589,161 @@ function renderFan(){
 function setConn(id,text,err){const e=$(id);if(!e)return;e.textContent=text||'';e.classList.toggle('err',!!err)}
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
-/* ===== MQTT: اتصال مع بدائل وإعادة اتصال ===== */
-let mqttClient=null, mqttBrokerIdx=0, mqttOnMsg=null, mqttSubs=[], mqttOnStatus=null, mqttWanted=false, mqttReconnectTimer=null;
+/* ===== MQTT: اتصال صامد — إعادة اتصال لا تتوقف، واستئناف بعد الخلفية =====
+   ملاحظة: كل أطراف الغرفة لازم على نفس الوسيط، فالمحاولات الأولى تبقى على آخر
+   وسيط نجح، ولا نبدّل إلا بعد فشل متكرر. */
+let mqttClient=null, mqttBrokerIdx=0, mqttOnMsg=null, mqttSubs=[], mqttOnStatus=null,
+    mqttWanted=false, mqttReconnectTimer=null, mqttGen=0, mqttAttempts=0,
+    mqttWasConnected=false, mqttReturning=false, mqttHiddenAt=0, mqttOutbox={};
+try{mqttBrokerIdx=Math.min(BROKERS.length-1,Math.max(0,parseInt(localStorage.getItem('outlaw-broker')||'0',10)||0))}catch(e){}
+const MQTT_KEEP_TYPES=['hostalive','lobby','states','eventstate','hello','joinreq','queueping','ping','state'];
+function mqttStatus(st,text){
+ if(mqttOnStatus)mqttOnStatus(st,text);
+ const showBtn=(st==='error'||st==='connecting')&&mqttWanted;
+ ['hostReconn','joinReconn','specReconn','gameReconn'].forEach(id=>{
+  const b=document.getElementById(id); if(b)b.classList.toggle('show',!!showBtn&&mqttAttempts>=2);
+ });
+}
 function mqttConnect(subs,onMsg,onStatus){
- mqttSubs=subs; mqttOnMsg=onMsg; mqttOnStatus=onStatus; mqttWanted=true; mqttBrokerIdx=0;
+ mqttSubs=subs.slice(); mqttOnMsg=onMsg; mqttOnStatus=onStatus; mqttWanted=true;
+ mqttAttempts=0; mqttWasConnected=false; mqttOutbox={};
  mqttTry();
+}
+function mqttSubscribe(topic){
+ if(!mqttSubs.includes(topic))mqttSubs.push(topic);
+ if(mqttClient&&mqttClient.connected)mqttClient.subscribe(topic,{qos:1});
 }
 function mqttTry(){
  if(!mqttWanted)return;
- if(typeof mqtt==='undefined'){mqttOnStatus&&mqttOnStatus('error','تعذر تحميل مكتبة الاتصال. تأكد من الإنترنت وحدّث الصفحة.');return}
+ clearTimeout(mqttReconnectTimer);
+ if(typeof mqtt==='undefined'){
+  mqttStatus('error','تعذر تحميل مكتبة الاتصال… جاري إعادة المحاولة تلقائيًا.');
+  mqttReconnectTimer=setTimeout(mqttTry,6000); return;
+ }
+ const gen=++mqttGen;
  const url=BROKERS[mqttBrokerIdx%BROKERS.length];
- mqttOnStatus&&mqttOnStatus('connecting','جاري الاتصال بالسيرفرات…');
- let settled=false;
- const client=mqtt.connect(url,{connectTimeout:7000,reconnectPeriod:0,clean:true,
-  clientId:'outlaw-'+Math.random().toString(36).slice(2,10)});
+ mqttStatus('connecting',mqttReturning?'رجعنا، جاري الاستئناف…'
+   :(mqttWasConnected?'انقطع الاتصال… جاري إعادة الاتصال بنفس الغرفة':'جاري الاتصال بالسيرفرات…'));
+ let settled=false, failed=false;
+ let client;
+ try{
+  client=mqtt.connect(url,{connectTimeout:6000,reconnectPeriod:0,clean:true,keepalive:20,
+   clientId:'outlaw-'+Math.random().toString(36).slice(2,12)});
+ }catch(e){ mqttScheduleRetry(gen); return; }
  mqttClient=client;
  client.on('connect',()=>{
-  settled=true;
+  if(gen!==mqttGen||!mqttWanted)return;
+  settled=true; mqttWasConnected=true; mqttReturning=false; mqttAttempts=0;
+  try{localStorage.setItem('outlaw-broker',String(mqttBrokerIdx%BROKERS.length))}catch(e){}
   mqttSubs.forEach(t=>client.subscribe(t,{qos:1}));
-  mqttOnStatus&&mqttOnStatus('connected','متصل ✓');
+  /* إعادة إرسال رسائل الحالة المهمة اللي انحفظت وقت الانقطاع */
+  const queued=Object.values(mqttOutbox); mqttOutbox={};
+  queued.forEach(m=>client.publish(m.topic,JSON.stringify(m.msg),{qos:1,retain:!!m.retain}));
+  mqttStatus('connected','متصل ✓');
  });
  client.on('message',(topic,payload)=>{
+  if(gen!==mqttGen)return;
   let msg; try{msg=JSON.parse(payload.toString())}catch(e){return}
   mqttOnMsg&&mqttOnMsg(topic,msg);
  });
  const fail=()=>{
-  if(settled){ /* انقطع بعد اتصال ناجح: إعادة محاولة تلقائية */
-   if(!mqttWanted)return;
-   mqttOnStatus&&mqttOnStatus('connecting','انقطع الاتصال… جاري إعادة الاتصال');
-   clearTimeout(mqttReconnectTimer);
-   mqttReconnectTimer=setTimeout(()=>{mqttBrokerIdx++;mqttTry()},2500);
-   return;
-  }
-  settled=true;
+  if(failed||gen!==mqttGen)return; failed=true;
   try{client.end(true)}catch(e){}
-  mqttBrokerIdx++;
-  if(mqttBrokerIdx<BROKERS.length*2){mqttTry()}
-  else{mqttOnStatus&&mqttOnStatus('error','تعذر الاتصال بالسيرفرات. تأكد من الإنترنت ثم أعد المحاولة.')}
+  if(mqttClient===client)mqttClient=null;
+  if(!mqttWanted)return;
+  mqttScheduleRetry(gen);
  };
  client.on('error',fail);
  client.on('close',fail);
+ client.on('offline',fail);
 }
+function mqttScheduleRetry(gen){
+ if(!mqttWanted||gen!==mqttGen)return;
+ mqttAttempts++;
+ /* أول 3 محاولات على نفس الوسيط (الغرفة عليه)، بعدها نبدّل وسيط */
+ if(mqttAttempts>3){mqttBrokerIdx=(mqttBrokerIdx+1)%BROKERS.length; mqttAttempts=1;}
+ const delay=Math.min(20000,1200*Math.pow(1.7,Math.min(mqttAttempts,6)));
+ mqttStatus(mqttAttempts>=2?'error':'connecting',
+   'تعذر الاتصال بالسيرفرات حاليًا… إعادة محاولة تلقائية، أو اضغط «إعادة الاتصال». جلستك وكودك محفوظان.');
+ clearTimeout(mqttReconnectTimer);
+ mqttReconnectTimer=setTimeout(()=>{if(mqttWanted)mqttTry()},delay);
+}
+function mqttForceReconnect(returning){
+ if(!mqttWanted)return;
+ mqttReturning=!!returning||mqttWasConnected;
+ mqttAttempts=0;
+ clearTimeout(mqttReconnectTimer);
+ mqttGen++; /* إبطال أي عميل قديم معلّق */
+ if(mqttClient){try{mqttClient.end(true)}catch(e){} mqttClient=null;}
+ mqttTry();
+}
+function manualReconnect(){ mqttForceReconnect(true); }
 function mqttPub(topic,msg,retain){
- if(mqttClient&&mqttClient.connected)mqttClient.publish(topic,JSON.stringify(msg),{qos:1,retain:!!retain});
+ if(mqttClient&&mqttClient.connected){
+  mqttClient.publish(topic,JSON.stringify(msg),{qos:1,retain:!!retain});
+ }else if(MQTT_KEEP_TYPES.includes(msg.t)){
+  /* نحفظ آخر رسالة حالة من كل نوع/موضوع فقط — بدون أي أرقام سرية */
+  mqttOutbox[topic+'|'+msg.t]={topic,msg,retain:!!retain};
+ }
 }
 function mqttDisconnect(){
- mqttWanted=false; clearTimeout(mqttReconnectTimer);
+ mqttWanted=false; mqttGen++; clearTimeout(mqttReconnectTimer); mqttOutbox={};
+ ['hostReconn','joinReconn','specReconn','gameReconn'].forEach(id=>{
+  const b=document.getElementById(id); if(b)b.classList.remove('show');
+ });
  if(mqttClient){try{mqttClient.end(true)}catch(e){} mqttClient=null}
 }
+/* إعادة إعلان الحضور والحالة الكاملة بعد الرجوع — بدون غرفة جديدة */
+function reannounce(){
+ if(typeof P==='undefined'||!P)return;
+ if(P.isCreator&&typeof H!=='undefined'&&H){
+  if(!H.event){H.players.p1.connected=true;H.players.p1.lastSeen=Date.now();}
+  mqttPub(topicAll(H.room),{t:'hostalive',ts:Date.now()});
+  hostBroadcastLobby(); hostBroadcastStates();
+  if(H.event)eventBroadcast();
+  ['p1','p2'].forEach(role=>{if(H.players[role].token&&!( !H.event&&role==='p1'))
+    mqttPub(topicDown(H.room,role),hostSnapshotFor(role))});
+  hostRender(); saveCreator();
+ }else if(mode==='spectator'){
+  mqttPub(topicUp(P.room,'queue'),{t:'queueping',clientId:P.clientId,token:P.token});
+  /* لو انحذف من الطابور أثناء غيابه، إعادة الانضمام ترجّعه لمكانه بالتوكن */
+  mqttPub(topicUp(P.room,'join'),{t:'joinreq',clientId:P.clientId,token:P.token,name:P.name,event:true});
+ }else if(P.role){
+  playerHello();
+ }else if(P.name){
+  mqttPub(topicUp(P.room,'join'),{t:'joinreq',clientId:P.clientId,token:P.token,name:P.name,event:!!P.event});
+ }
+}
+function resumeConnection(force){
+ if(!mqttWanted||document.hidden)return;
+ const awayMs=mqttHiddenAt?Date.now()-mqttHiddenAt:0;
+ if(typeof P!=='undefined'&&P&&P.isCreator&&typeof H!=='undefined'&&H&&!H.event){
+  H.players.p1.connected=true;H.players.p1.lastSeen=Date.now();hostRender();
+ }
+ /* متصفح الجوال يجمّد الويب سوكت بالخلفية وقد يبدو «متصلًا» وهو ميت:
+    غياب أطول من 8 ثوانٍ = إعادة اتصال قسرية، غير كذا إعادة اشتراك وإعلان فقط */
+ if(force||!mqttClient||!mqttClient.connected||awayMs>8000){
+  mqttForceReconnect(true);
+ }else{
+  mqttSubs.forEach(t=>mqttClient.subscribe(t,{qos:1}));
+  reannounce();
+ }
+ mqttHiddenAt=0;
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){
+  mqttHiddenAt=Date.now();
+  if(typeof P!=='undefined'&&P&&P.isCreator)saveCreator();
+  if(typeof saveSession==='function')saveSession();
+ }else resumeConnection(false);
+});
+window.addEventListener('focus',()=>resumeConnection(false));
+window.addEventListener('pageshow',e=>resumeConnection(!!e.persisted));
+window.addEventListener('online',()=>resumeConnection(true));
+window.addEventListener('pagehide',()=>{
+ if(typeof P!=='undefined'&&P&&P.isCreator)saveCreator();
+ if(typeof saveSession==='function')saveSession();
+});
 function topicAll(room){return 'outlaw/'+room+'/all'}
 function topicUp(room,role){return 'outlaw/'+room+'/up/'+role}
 function topicDown(room,role){return 'outlaw/'+room+'/down/'+role}
@@ -741,30 +880,42 @@ function judgeTimerStart(){
 }
 function hostHeartbeatStart(){
  clearInterval(hostHbInt);
- hostHbInt=setInterval(()=>{
+ const tick=()=>{
   if(!H||!P||!P.isCreator)return;
-  mqttPub(topicAll(H.room),{t:'hostalive',ts:Date.now()});
-  const now=Date.now(); let changed=false;
+  const now=Date.now();
+  /* بطاقة صاحب الجهاز مصدرها اتصاله الفعلي مباشرة — لا نبضات ولا lastSeen */
+  if(!H.event){
+   H.players.p1.connected=!!(mqttClient&&mqttClient.connected);
+   H.players.p1.lastSeen=now;
+   if(!H.started)H.players.p1.state=H.players.p1.connected?'متصل ✓ بانتظار الخصم':'جاري إعادة الاتصال…';
+  }
+  mqttPub(topicAll(H.room),{t:'hostalive',ts:now});
+  let changed=false;
   ['p1','p2'].forEach(role=>{
+   if(!H.event&&role==='p1')return; /* المنشئ نفسه: لا يُعلن منقطعًا أبدًا وهو بالصفحة */
    const p=H.players[role];
-   if(p.connected&&now-p.lastSeen>12000){
-    p.connected=false;
-    if(!H.started&&now-p.lastSeen>30000&&!H.event&&role==='p2'){
-     H.players.p2=emptyPlayer();
-    }else p.state='انقطع اتصاله… بانتظار رجوعه';
-    changed=true;
+   if(!p.token)return;
+   const silent=now-p.lastSeen;
+   if(p.connected&&silent>45000){ /* سماح 45 ثانية: خروج لنسخ الكود/إرساله لا يقطع أحدًا */
+    p.connected=false; p.state='انقطع اتصاله… بانتظار رجوعه'; changed=true;
     if(H.started&&!H.event)setConn('gameConn','انقطع اتصال '+oppName+'… إذا رجع بنفس الكود تستمر المباراة.',true);
+   }else if(p.connected&&silent>15000&&!H.started){
+    if(p.state!=='بالخلفية مؤقتًا…'){p.state='بالخلفية مؤقتًا…';changed=true;}
    }
   });
   if(H.event){
    const before=H.ev.queue.length;
-   H.ev.queue=H.ev.queue.filter(e=>now-e.lastSeen<=16000);
+   H.ev.queue=H.ev.queue.filter(e=>now-e.lastSeen<=90000); /* سماح 90 ثانية للطابور */
    const selBefore=H.ev.selected.length;
    H.ev.selected=H.ev.selected.filter(id=>H.ev.queue.some(e=>e.clientId===id));
    if(H.ev.queue.length!==before||H.ev.selected.length!==selBefore){changed=true;eventBroadcast()}
   }
-  if(changed){hostRender();hostBroadcastLobby();hostBroadcastStates();saveCreator()}
- },4000);
+  hostRender();
+  if(changed){hostBroadcastLobby();hostBroadcastStates()}
+  saveCreator();
+ };
+ tick();
+ hostHbInt=setInterval(tick,4000);
 }
 function hostBroadcastLobby(){
  if(!H)return;
@@ -786,7 +937,7 @@ function leaderboardHTML(wins){
 }
 function eventSelectionReady(){
  if(!H||!H.event||H.started||H.ev.afterMatch)return false;
- const fresh=id=>{const e=H.ev.queue.find(x=>x.clientId===id);return e&&Date.now()-e.lastSeen<=20000};
+ const fresh=id=>{const e=H.ev.queue.find(x=>x.clientId===id);return e&&Date.now()-e.lastSeen<=90000};
  if(H.ev.champion)return H.ev.selected.length===1&&fresh(H.ev.selected[0]);
  return H.ev.selected.length===2&&H.ev.selected.every(fresh);
 }
@@ -796,7 +947,9 @@ function hostRender(){
  const p1=H.players.p1,p2=H.players.p2;
  $('hostName1').textContent=p1.name||(H.event?'المتسابق الأول':'أنت');
  $('hostName2').textContent=p2.name||(H.event?'المتسابق الثاني':'الخصم');
- $('hostState1').textContent=p1.state;
+ $('hostState1').textContent=(!H.event&&P&&P.isCreator)
+  ?((mqttClient&&mqttClient.connected)?(H.started?p1.state:'متصل ✓ بانتظار الخصم'):'جاري إعادة الاتصال…')
+  :p1.state;
  $('hostState2').textContent=p2.state;
  $('hostState1').classList.toggle('ready',p1.state.includes('جاهز')||p1.state.includes('متصل'));
  $('hostState2').classList.toggle('ready',p2.state.includes('جاهز')||p2.state.includes('متصل'));
@@ -1303,6 +1456,13 @@ function scheduleAfterReveal(reveal,delay){
 
 /* ===== اللاعب ===== */
 let P=null; /* {room,role,name,token,clientId,started,chosen,oppState,lastHostAlive} */
+function saveSession(){
+ if(!P||P.isCreator||!P.name||!P.room)return;
+ try{localStorage.setItem('outlaw-session',JSON.stringify({
+  room:P.room,role:P.role,name:P.name,clientId:P.clientId,event:!!P.event,
+  joined:!!P.joined,mode:mode,ts:Date.now()}))}catch(e){}
+}
+function clearSession(){try{localStorage.removeItem('outlaw-session')}catch(e){}}
 function myToken(){
  let t=localStorage.getItem('outlaw-token');
  if(!t){t=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('outlaw-token',t)}
@@ -1332,7 +1492,7 @@ function submitJoin(){
  if(!P)return;
  const name=$('playerName').value.trim();
  if(!name){setConn('joinConn','اكتب اسمك أول.',true);return}
- P.name=name; myName=name; localStorage.setItem('outlaw-name',name);
+ P.name=name; myName=name; localStorage.setItem('outlaw-name',name); saveSession();
  $('joinBtn').disabled=true;
  setConn('joinConn','جاري الاتصال بالسيرفرات…');
  const subs=[topicAll(P.room)];
@@ -1358,8 +1518,8 @@ function playerHello(){
   }else if(P.role){
    mqttPub(topicUp(P.room,P.role),{t:'ping',token:P.token});
    /* محاولة استئناف: إعادة التعريف دوريًا إذا انقطع المنشئ ورجع */
-   if(Date.now()-P.lastHostAlive>14000){
-    setConn(P.joined?'gameConn':'joinConn','توقفت المباراة لانقطاع منشئها… إذا رجع بنفس الغرفة تستمر تلقائيًا.',true);
+   if(Date.now()-P.lastHostAlive>45000){
+    setConn(P.joined?'gameConn':'joinConn','منشئ المباراة بالخلفية أو انقطع… إذا رجع بنفس الغرفة تستمر تلقائيًا.',true);
     playerHelloResend();
    }
   }
@@ -1376,7 +1536,7 @@ function spectatorPingStart(){
  P.hbInt=setInterval(()=>{
   if(!P||mode!=='spectator')return;
   mqttPub(topicUp(P.room,'queue'),{t:'queueping',clientId:P.clientId,token:P.token});
-  if(Date.now()-P.lastHostAlive>14000)
+  if(Date.now()-P.lastHostAlive>45000)
    setConn('specConn','انقطع اتصال الحكم… إذا رجع تستمر الفعالية.',true);
  },4000);
 }
@@ -1416,7 +1576,7 @@ function playerOnMsg(topic,msg){
  if(msg.t==='hostalive'){P.lastHostAlive=Date.now();
   if(mode==='spectator')setConn('specConn','');return}
  if(msg.t==='queued'){
-  mode='spectator';P.role=null;P.position=msg.pos;P.joined=true;
+  mode='spectator';P.role=null;P.position=msg.pos;P.joined=true; saveSession();
   show('eventWait');spectatorPingStart();
   $('specTitle').textContent='أنت في طابور المتسابقين';
   $('specPos').textContent='مكانك بالطابور: '+msg.pos;
@@ -1435,8 +1595,8 @@ function playerOnMsg(topic,msg){
  if(msg.t==='eventstate'){if(mode==='spectator')specRenderState(msg);return}
  if(msg.t==='assigned'&&msg.role){
   const changed=P.role!==msg.role;
-  P.role=msg.role;P.event=!!msg.event||P.event;mode='player';P.joined=true;
-  if(mqttClient)mqttClient.subscribe(topicDown(P.room,P.role),{qos:1});
+  P.role=msg.role;P.event=!!msg.event||P.event;mode='player';P.joined=true; saveSession();
+  mqttSubscribe(topicDown(P.room,P.role));
   clearInterval(P.hbInt);playerHello();
   if(changed||!P.started)setConn('joinConn','الحكم اختارك ✓ جاري بدء النزال…');
   return;
@@ -1462,7 +1622,7 @@ function playerOnMsg(topic,msg){
  }
  if(msg.t==='full'){
   if(msg.clientId&&msg.clientId!==P.clientId)return;
-  setConn('joinConn',msg.reason||'المباراة ممتلئة بلاعبين اثنين.',true);
+  clearSession(); setConn('joinConn',msg.reason||'المباراة ممتلئة بلاعبين اثنين.',true);
   $('joinBtn').disabled=false;return;
  }
  if(msg.t==='lobby'){
@@ -1767,7 +1927,7 @@ function startRoundTimer(){
 function goHome(){
  mqttDisconnect();clearInterval(hostHbInt);clearInterval(judgeTimerInt);clearInterval(timerInt);
  if(P&&P.hbInt)clearInterval(P.hbInt);
- H=null;P=null;mode='home';paused=false;busy=false;
+ clearSession(); H=null;P=null;mode='home';paused=false;busy=false;
  document.title='أوتلاو | لعبة البطاقات';
  const saved=localStorage.getItem('outlaw-name');
  if(saved)$('creatorName').value=saved;
@@ -1794,7 +1954,16 @@ function leaveToHome(){
  if(room&&role==='p2'){openJoin(room,'p2',false)}
  else if(room&&q.get('mode')==='event'){openJoin(room,null,true)}
  else if(room){openJoin(room,null,false)}
- else{document.title='أوتلاو | لعبة البطاقات';show('home')}
+ else if(localStorage.getItem('outlaw-creator')){resumeCreator()}
+ else{
+  let sess=null; try{sess=JSON.parse(localStorage.getItem('outlaw-session')||'null')}catch(e){}
+  if(sess&&sess.room&&sess.name&&Date.now()-sess.ts<6*3600*1000){
+   openJoin(sess.room,sess.role||null,!!sess.event);
+   P.clientId=sess.clientId||P.clientId; P.joined=!!sess.joined;
+   $('playerName').value=sess.name;
+   submitJoin(); /* رجوع تلقائي لنفس الغرفة والدور بعد تحديث الصفحة */
+  }else{document.title='أوتلاو | لعبة البطاقات';show('home')}
+ }
  $('playerName').addEventListener('keydown',e=>{if(e.key==='Enter')submitJoin()});
  $('creatorName').addEventListener('keydown',e=>{if(e.key==='Enter')createMatch(false)});
  $('joinCode').addEventListener('keydown',e=>{if(e.key==='Enter')joinByCode()});
@@ -1810,6 +1979,34 @@ document.addEventListener('pointerdown',e=>{
  sp.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-r.left}px;top:${e.clientY-r.top}px`;
  t.appendChild(sp); setTimeout(()=>sp.remove(),600);
 });
+
+/* ميلان الشعار ثلاثي الأبعاد: مؤشر البي سي، ولمس الجوال، وإمالة الجهاز إن سُمح بدون طلب إذن */
+(function logoTilt(){
+ if(REDUCED)return;
+ const wrap=document.getElementById('logo3dWrap'); if(!wrap)return;
+ const setTilt=(rx,ry)=>{wrap.style.setProperty('--rx',rx.toFixed(2)+'deg');wrap.style.setProperty('--ry',ry.toFixed(2)+'deg')};
+ let raf=0;
+ const onMove=e=>{
+  const r=wrap.getBoundingClientRect();
+  const x=(e.clientX-r.left)/r.width-.5, y=(e.clientY-r.top)/r.height-.5;
+  cancelAnimationFrame(raf);
+  raf=requestAnimationFrame(()=>setTilt(-y*14,x*16));
+ };
+ wrap.addEventListener('pointermove',onMove);
+ wrap.addEventListener('pointerdown',onMove);
+ wrap.addEventListener('pointerleave',()=>setTilt(0,0));
+ /* إمالة الجوال: فقط إن كان الإذن ممنوحًا أصلًا — لا نطلب إذنًا مزعجًا */
+ if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission!=='function'){
+  let base=null;
+  window.addEventListener('deviceorientation',e=>{
+   if(e.beta==null||e.gamma==null||document.hidden)return;
+   if(base===null)base={b:e.beta,g:e.gamma};
+   const rx=Math.max(-10,Math.min(10,(base.b-e.beta)*.35));
+   const ry=Math.max(-12,Math.min(12,(e.gamma-base.g)*.35));
+   setTilt(rx,ry);
+  },{passive:true});
+ }
+})();
 /* جمر الخلفية: ذرات حمراء خفيفة تصعد ببطء */
 (function(){
  if(REDUCED)return;
