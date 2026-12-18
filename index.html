@@ -246,23 +246,21 @@ padding:11px 4px;font:inherit;font-weight:800;cursor:pointer}
 .joinbox span{color:var(--mut);font-size:.9rem;line-height:1.7;display:block}
 .joinrow{display:grid;grid-template-columns:1fr auto;gap:10px;margin-top:12px}
 .joinrow .btn{margin-top:0;width:auto;padding:13px 22px}
-.joinrow input,.nameinput,.linkrow input{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;color:var(--txt);font:inherit;padding:13px 14px;min-width:0}
+.joinrow input,.nameinput{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;color:var(--txt);font:inherit;padding:13px 14px;min-width:0}
 .joinrow input{text-align:center;font-weight:800;letter-spacing:.18em;text-transform:uppercase}
 .nameinput{width:100%;margin-top:14px;text-align:center;font-weight:700}
 .joinpanel{margin-top:18px}
 .connline{text-align:center;color:var(--mut);font-size:.88rem;min-height:1.4em;margin:12px 0 0;line-height:1.7}
 .connline.err{color:#e88}
 .roomcode{letter-spacing:.22em;color:var(--gold)}
-.linkrow{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;margin-top:10px}
-.linkrow span{color:var(--mut);font-size:.85rem;font-weight:700;white-space:nowrap}
-.linkrow input{font-size:.78rem;padding:10px;direction:ltr;text-align:left}
-.linkrow button{background:var(--red-soft);border:1px solid rgba(193,39,45,.5);color:#f0b3b3;border-radius:10px;padding:10px 16px;font:inherit;font-weight:800;cursor:pointer}
 .roombox{margin-bottom:14px}
 #host .hplayers{margin-bottom:4px}
 #hostStartBtn:disabled{opacity:.38}
-@media(max-width:520px){.linkrow{grid-template-columns:1fr auto}.linkrow span{grid-column:1/-1}}
 
-.bigcode{font-size:2.6rem;font-weight:900;letter-spacing:.28em;color:var(--gold);text-align:center;margin:8px 0 2px}
+.bigcode{font-size:2.6rem;font-weight:900;letter-spacing:.28em;color:var(--gold);text-align:center;margin:8px 0 2px;background:none;border:none;font-family:inherit;width:100%;cursor:pointer;padding:6px 0 6px .28em;border-radius:14px;transition:transform .15s,background .2s;-webkit-tap-highlight-color:transparent}
+.bigcode:active{transform:scale(.97);background:rgba(255,255,255,.05)}
+.copycode{display:block;margin:10px auto 2px;background:var(--red-soft);border:1px solid rgba(193,39,45,.5);color:#f0b3b3;border-radius:12px;padding:11px 26px;font:inherit;font-weight:800;cursor:pointer;transition:transform .15s}
+.copycode:active{transform:scale(.96)}
 .qrow{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-top:8px}
 .qrow b{flex:1;text-align:right}
 .qrow .pos{color:var(--gold);font-weight:900}
@@ -289,7 +287,7 @@ padding:11px 4px;font:inherit;font-weight:800;cursor:pointer}
   <button class="btn" id="createBtn" onclick="createMatch(false)">إنشاء مباراة</button>
   <button class="btn ghost" id="eventBtn" onclick="createMatch(true)">فعالية بث</button>
  </div>
- <p class="connline">المباراة: ترسل رابطًا واحدًا لخصمك. الفعالية: رابط واحد للشات وطابور متحدين.</p>
+ <p class="connline">المباراة: ارسل الكود لخصمك. الفعالية: ارسل الكود للشات وطابور متحدين.</p>
  <div class="joinbox">
   <b>عندي رمز غرفة</b>
   <span>ادخل الرمز اللي وصلك وانضم للمباراة أو الفعالية.</span>
@@ -325,10 +323,10 @@ padding:11px 4px;font:inherit;font-weight:800;cursor:pointer}
  <p class="tag" id="lobbyTitle">مباراتك جاهزة</p>
  <div class="mode roombox">
   <span class="wanted" id="lobbyBadge">بانتظار خصمك</span>
-  <div class="bigcode" id="roomCodeLbl"></div>
+  <button class="bigcode" id="roomCodeLbl" onclick="copyCode(this)" title="اضغط لنسخ الكود"></button>
   <b style="text-align:center">رمز الغرفة</b>
-  <span id="lobbySub">أرسل الرابط لخصمك، وأول ما يدخل تبدأ المباراة عندكما.</span>
-  <div class="linkrow"><span id="linkLabel">رابط خصمك</span><input id="linkP2" readonly><button onclick="copyLink('linkP2',this)">نسخ</button></div>
+  <span id="lobbySub">ارسل الكود لخصمك، يدخله من الصفحة الرئيسية وتبدأ المباراة عندكم.</span>
+  <button class="copycode" id="copyCodeBtn" onclick="copyCode(this)">نسخ الكود</button>
   <p class="connline" id="hostConn"></p>
  </div>
  <div class="hplayers">
@@ -351,7 +349,7 @@ padding:11px 4px;font:inherit;font-weight:800;cursor:pointer}
   </div>
   <div class="mode roombox">
    <b>طابور المتحدين (<span id="queueCount">0</span>)</b>
-   <div id="queueList"><span>لسا ما انضم أحد. أرسل الرابط للشات.</span></div>
+   <div id="queueList"><span>لسا ما انضم أحد. ارسل الكود للشات.</span></div>
   </div>
   <div class="mode roombox">
    <b>لوحة الصدارة</b>
@@ -568,14 +566,6 @@ function topicDown(room,role){return 'outlaw/'+room+'/down/'+role}
 
 /* ===== منشئ المباراة/الستريمر: مصدر الحقيقة تقنيًا بالخلفية ===== */
 let H=null;
-function playerLink(room,role){
- const base=location.href.split('?')[0].split('#')[0];
- return base+'?room='+room+'&role='+role;
-}
-function eventLink(room){
- const base=location.href.split('?')[0].split('#')[0];
- return base+'?room='+room+'&mode=event';
-}
 function createMatch(isEvent){
  const name=$('creatorName').value.trim();
  if(!name){setConn('homeConn','اكتب اسمك أول.',true);$('creatorName').focus();return}
@@ -592,11 +582,9 @@ function createMatch(isEvent){
  mode='player'; myName=name; oppName='الخصم'; paused=false;
  document.title=isEvent?'أوتلاو | فعالية بث':'أوتلاو | مباراة';
  $('roomCodeLbl').textContent=room;
- $('linkP2').value=isEvent?eventLink(room):playerLink(room,'p2');
- $('linkLabel').textContent=isEvent?'رابط الشات':'رابط خصمك';
  $('lobbyTitle').textContent=isEvent?'فعاليتك جاهزة يا '+name:'مباراتك جاهزة يا '+name;
- $('lobbyBadge').textContent=isEvent?'أرسل الرابط للشات':'بانتظار خصمك';
- $('lobbySub').textContent=isEvent?'اللي يفتح الرابط يدخل اسمه وينضم لطابور المتحدين، وانت تختار التالي.':'أرسل الرابط لخصمك، وأول ما يدخل تبدأ المباراة عندكما.';
+ $('lobbyBadge').textContent=isEvent?'ارسل الكود للشات':'بانتظار خصمك';
+ $('lobbySub').textContent=isEvent?'ارسل الكود للشات، يدخلونه من الصفحة الرئيسية وينضمون لطابور المتحدين، وانت تختار التالي.':'ارسل الكود لخصمك، يدخله من الصفحة الرئيسية وتبدأ المباراة عندكم.';
  $('eventBox').classList.toggle('hidden',!isEvent);
  show('host'); hostRender(); saveCreator();
  setConn('hostConn','جاري الاتصال بالسيرفرات…');
@@ -622,8 +610,8 @@ function resumeCreator(){
  mode='player'; myName=P.name; oppName=H.players.p2.name||'الخصم'; paused=false;
  document.title=H.event?'أوتلاو | فعالية بث':'أوتلاو | مباراة';
  $('roomCodeLbl').textContent=H.room;
- $('linkP2').value=H.event?eventLink(H.room):playerLink(H.room,'p2');
- $('linkLabel').textContent=H.event?'رابط الشات':'رابط خصمك';
+ $('lobbyBadge').textContent=H.event?'ارسل الكود للشات':'بانتظار خصمك';
+ $('lobbySub').textContent=H.event?'ارسل الكود للشات، يدخلونه من الصفحة الرئيسية وينضمون لطابور المتحدين، وانت تختار التالي.':'ارسل الكود لخصمك، يدخله من الصفحة الرئيسية وتبدأ المباراة عندكم.';
  $('lobbyTitle').textContent=H.event?'فعاليتك رجعت يا '+P.name:'مباراتك رجعت يا '+P.name;
  $('eventBox').classList.toggle('hidden',!H.event);
  if(H.started&&H.phase!=='ended'){
@@ -641,11 +629,22 @@ function resumeCreator(){
   }
  });
 }
-function copyLink(id,btn){
- const inp=$(id); inp.select(); inp.setSelectionRange(0,99999);
- const done=()=>{const o=btn.textContent;btn.textContent='اننسخ ✓';setTimeout(()=>btn.textContent=o,1600)};
- if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(inp.value).then(done).catch(()=>{document.execCommand('copy');done()});
- else{document.execCommand('copy');done()}
+function copyCode(btn){
+ const code=(H&&H.room)||$('roomCodeLbl').textContent.trim();
+ if(!code)return;
+ if(navigator.vibrate)navigator.vibrate(25);
+ const done=()=>{
+  const b=$('copyCodeBtn');
+  if(b){b.textContent='اننسخ ✓';setTimeout(()=>b.textContent='نسخ الكود',1600)}
+ };
+ const fallback=()=>{
+  const ta=document.createElement('textarea');ta.value=code;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,99999);
+  try{document.execCommand('copy')}catch(e){}
+  ta.remove();done();
+ };
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(code).then(done).catch(fallback);
+ else fallback();
 }
 let hostHbInt=null;
 function hostHeartbeatStart(){
@@ -659,7 +658,7 @@ function hostHeartbeatStart(){
    if(!H.started&&now-p2.lastSeen>30000&&!H.event){p2.name='';p2.token='';p2.state='ينتظر الدخول…'}
    else p2.state='انقطع اتصاله… بانتظار رجوعه';
    changed=true;
-   if(H.started)setConn('gameConn','انقطع اتصال '+oppName+'… إذا رجع بنفس الرابط تستمر المباراة.',true);
+   if(H.started)setConn('gameConn','انقطع اتصال '+oppName+'… إذا رجع بنفس الكود تستمر المباراة.',true);
   }
   if(H.event){
    const before=H.ev.queue.length;
@@ -701,7 +700,7 @@ function hostRender(){
    `<div class="qrow"><span class="pos">${i+1}</span><b>${esc(e.name)}</b>
     <button onclick="eventSelect('${e.clientId}')" ${H.started&&H.phase!=='ended'?'disabled':''}>اختيار</button>
     <button class="kick" onclick="kickQueue('${e.clientId}')">طرد</button></div>`).join('')
-   :'<span>لسا ما انضم أحد. أرسل الرابط للشات.</span>';
+   :'<span>لسا ما انضم أحد. ارسل الكود للشات.</span>';
   $('leaderboard').innerHTML=leaderboardHTML(H.ev.wins);
   $('streakLbl').textContent=H.ev.streak>0?('سلسلة انتصارات: '+H.ev.streakName+' × '+H.ev.streak):'لسا ما فيه سلسلة انتصارات';
   $('joinOpenBtn').textContent=H.ev.open?'قفل الانضمام':'فتح الانضمام';
@@ -735,7 +734,7 @@ function dispositionChallenger(mode){
    {t:'queued',pos:H.ev.queue.findIndex(e=>e.clientId===cur.clientId)+1});
  }else{
   mqttPub(topicDown(H.room,'join-'+cur.clientId),
-   {t:'eventout',reason:'انتهت مباراتك وطلعت من الطابور بقرار الستريمر. تقدر تنضم من جديد بالرابط.'});
+   {t:'eventout',reason:'انتهت مباراتك وطلعت من الطابور بقرار الستريمر. تقدر تنضم من جديد بالكود من الصفحة الرئيسية.'});
  }
 }
 function eventSelect(clientId){
@@ -961,7 +960,7 @@ function openJoin(room,role,isEvent){
  $('joinTag').textContent=(isEvent?'فعالية بث · غرفة ':'غرفة ')+room;
  $('joinTitle').textContent='وش اسمك؟';
  $('joinSub').textContent=isEvent?'اسمك يظهر بالطابور ولوحة الصدارة عند الستريمر.':
-  (role?'رابطك جاهز، ادخل اسمك وتبدأ المباراة أول ما تدخل.':'ادخل اسمك وبتنضم للمباراة أو طابور الفعالية حسب الرمز.');
+  (role?'ادخل اسمك وتبدأ المباراة أول ما تدخل.':'ادخل اسمك وبتنضم للمباراة أو طابور الفعالية حسب الرمز.');
  const saved=localStorage.getItem('outlaw-name'); if(saved)$('playerName').value=saved;
  const cn=$('creatorName'); if(saved&&cn)cn.value=saved;
  setConn('joinConn','');
